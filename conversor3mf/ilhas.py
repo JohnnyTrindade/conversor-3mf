@@ -419,6 +419,26 @@ def repintar_ilhas(caminho: str | Path, mudancas: dict[int, int], objeto: str | 
                 borda += 1
         resumo[f"ilha {numero}: slot {ilha.slot} -> {slot}"] = len(ilha.triangulos) + borda
 
+    gravar_pinturas(caminho, saida, trocas)
+    return {"arquivo_repintado": str(saida), "objeto": alvo.id,
+            "mudancas": [{"mudanca": k, "triangulos": v} for k, v in resumo.items()]}
+
+
+def nome_livre(caminho: Path, sufixo: str) -> Path:
+    """<nome>_<sufixo>.3mf ao lado do original, ou _2, _3... se já existir."""
+    saida = caminho.with_name(f"{caminho.stem}_{sufixo}.3mf")
+    n = 2
+    while saida.exists():
+        saida = caminho.with_name(f"{caminho.stem}_{sufixo}_{n}.3mf")
+        n += 1
+    return saida
+
+
+def gravar_pinturas(caminho: Path, saida: Path, trocas: dict[tuple[str, str], dict[int, str]]) -> None:
+    """Copia o 3MF trocando o paint_color dos triângulos indicados.
+
+    trocas: (arquivo no zip, id da malha) -> {índice do triângulo: texto de pintura}
+    """
     arquivos = {a for a, _ in trocas}
     temporario = saida.with_suffix(".tmp")
     with zipfile.ZipFile(caminho) as entrada, zipfile.ZipFile(temporario, "w", zipfile.ZIP_DEFLATED) as zsaida:
@@ -446,5 +466,3 @@ def repintar_ilhas(caminho: str | Path, mudancas: dict[int, int], objeto: str | 
                 dados = RE_OBJETO.sub(objeto_novo, texto).encode("utf8")
             zsaida.writestr(info, dados, compress_type=zipfile.ZIP_DEFLATED)
     temporario.replace(saida)
-    return {"arquivo_repintado": str(saida), "objeto": alvo.id,
-            "mudancas": [{"mudanca": k, "triangulos": v} for k, v in resumo.items()]}

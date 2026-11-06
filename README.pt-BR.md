@@ -33,6 +33,9 @@ ao Claude que faça isso por você.
 - **Repinta regiões inteiras ("ilhas").** Por exemplo, todas as folhas de azevinho em
   verde ou todas as estrelas em vermelho, inclusive as laterais de detalhes em relevo,
   sem usar o pincel.
+- **Pinta texto, logos e marcas.** Escreve texto (inclusive em japonês), círculos, retângulos ou
+  as partes escuras de uma imagem (um logo, por exemplo) direto na superfície do modelo, como
+  um carimbo. Só a superfície virada para quem olha recebe a tinta, com contorno fino.
 - **Ajusta a purga para cada par de cores.** A tabela de purga (quanto filamento é descartado em cada
   troca de cor) é recalculada para os carretéis que estão de fato no seu ACE, e você pode calibrar cada
   par: "o branco saiu acinzentado depois do preto" → mais purga só de preto → branco.
@@ -165,6 +168,17 @@ uma prévia do resultado. Dicas:
 - Se os números estiverem amontoados, peça **zoom**: "dá um zoom no canto superior esquerdo".
 - Corrija usando os números do mapa: "a ilha 42 não, era a 32".
 - Nada é sobrescrito: cada repintura cria um arquivo novo `..._repintado.3mf`.
+
+**5b. Pintando texto, logos e marcas**
+
+Para o que ainda não existe na pintura do modelo, diga **o quê** e **onde**:
+
+> "No C:\Downloads\lagarta_KobraX.3mf, escreve セキグチ em preto na lateral, um caractere por gomo"
+>
+> "Põe o logo C:\Imagens\logo.png nos dois lados da cabeça"
+
+O Claude acha as coordenadas no mapa, pinta e mostra uma prévia com a pintura em detalhe.
+Grava `..._marcas.3mf`. Com bico de 0,4 mm, texto com menos de uns 2 mm de altura não sai legível.
 
 **6. Conferindo antes de imprimir**
 

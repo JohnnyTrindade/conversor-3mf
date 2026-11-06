@@ -35,6 +35,10 @@ que lo haga por ti.
 - **Repinta regiones enteras ("islas").** Por ejemplo, todas las hojas de acebo en verde o
   todas las estrellas en rojo, incluidas las paredes laterales de los relieves, sin usar el
   pincel.
+- **Pinta texto, logos y marcas.** Escribe texto (también en japonés), círculos, rectángulos o
+  las partes oscuras de una imagen (un logo, por ejemplo) directamente sobre la superficie del
+  modelo, como un sello. Solo la superficie que mira hacia quien observa recibe la pintura, con
+  contorno fino.
 - **Ajusta la purga para cada par de colores.** La tabla de purga (cuánto filamento se descarta en cada
   cambio de color) se recalcula para los carretes que realmente están en tu ACE, y puedes calibrar cada
   par: "el blanco salió grisáceo después del negro" → más purga solo de negro → blanco.
@@ -168,6 +172,18 @@ una vista previa del resultado. Consejos:
   izquierda".
 - Corrígelo con los números del mapa: "la isla 42 no, era la 32".
 - Nada se sobrescribe: cada repintado crea un archivo nuevo `..._repintado.3mf`.
+
+**5b. Pintar texto, logos y marcas**
+
+Para lo que la pintura del modelo todavía no tiene, di **qué** y **dónde**:
+
+> "En C:\Downloads\oruga_KobraX.3mf, escribe セキグチ en negro en el costado, un carácter por segmento"
+>
+> "Pon el logo C:\Imagenes\logo.png en los dos lados de la cabeza"
+
+Claude encuentra las coordenadas en el mapa, pinta y muestra una vista previa con la pintura en
+detalle. Guarda `..._marcas.3mf`. Con boquilla de 0,4 mm, el texto de menos de unos 2 mm de alto
+no queda legible.
 
 **6. Comprobar antes de imprimir**
 

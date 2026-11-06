@@ -33,6 +33,9 @@ it for you.
   PLA/PETG mixes.
 - **Recolors whole regions ("islands").** Turns all holly leaves green or all stars red,
   including the side walls of raised details, without touching the paint brush.
+- **Paints text, logos and marks.** Stamps text (Japanese included), circles, rectangles or
+  the dark parts of an image (a logo, for example) right onto the model's surface. Only the
+  surface facing the viewer gets painted, with a fine outline.
 - **Tunes the purge for each color pair.** The purge table (how much filament is flushed on each
   color change) is recalculated for the spools really in your ACE, and you can calibrate each pair:
   "white came out gray after black" → more purge only for black → white.
@@ -164,6 +167,17 @@ preview of the result. Tips:
 - If numbers are crowded, ask it to **zoom**: "zoom into the top-left corner".
 - Correct it with the numbers from the map: "not island 42, I meant 32".
 - Nothing is overwritten: each repaint creates a new `..._repintado.3mf` file.
+
+**5b. Painting text, logos and marks**
+
+For details the model's paint doesn't have yet, say **what** and **where**:
+
+> "In C:\Downloads\caterpillar_KobraX.3mf, write セキグチ in black on the side, one character per segment"
+>
+> "Put the logo C:\Pictures\logo.png on both sides of the head"
+
+Claude finds the coordinates on the map, paints, and shows a detailed preview of the paint.
+It writes `..._marcas.3mf`. With a 0.4 mm nozzle, text under about 2 mm tall isn't legible.
 
 **6. Checking before you print**
 

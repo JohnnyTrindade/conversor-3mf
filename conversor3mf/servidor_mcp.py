@@ -9,6 +9,7 @@ from mcp.server.mcpserver import Image, MCPServer
 
 from . import ace as modulo_ace
 from . import ilhas, purga
+from . import marcas as marcas_mod
 from .conversor import converter, planejar
 from .projeto import ler_projeto
 from .verificar import verificar
@@ -26,6 +27,10 @@ mcp = MCPServer(
         "imagem com o número de cada região contínua de mesma cor (ilha). Olhe a imagem, escolha os números "
         "(use regiao para dar zoom se estiverem amontoados, e outra vista se a parte não aparecer de cima), "
         "confira tamanho/altura na lista e chame repintar_ilhas. Mostre a prévia ao usuário. "
+        "Para pintar algo que não existe na malha (texto, logos, olhos, pintas), use pintar_marcas: "
+        "ache as coordenadas com mapa_de_ilhas na vista certa e confira o resultado com previa_pintura "
+        "(com regiao para zoom) antes de entregar. Texto com menos de ~2 mm de altura não imprime bem "
+        "com bico 0,4. "
         "Purga (filamento descartado em cada troca de cor): se o usuário disser que uma cor manchou "
         "depois de outra (ex.: 'o branco saiu acinzentado depois do preto'), chame ajustar_purga com "
         "de=cor anterior, para=cor que manchou, mudanca='mais', e depois aplicar_purga no arquivo. "
@@ -141,6 +146,38 @@ def repintar_ilhas(
     resultado["verificacao"] = verificar(resultado["arquivo_repintado"])
     png, _ = ilhas.mapa_de_ilhas(resultado["arquivo_repintado"], resultado["objeto"], "cima", rotulos=False)
     return [Image(data=png, format="png"), json.dumps(resultado, ensure_ascii=False)]
+
+
+@mcp.tool()
+def pintar_marcas(
+    arquivo: str,
+    marcas: list[dict],
+    slot: int | None = None,
+    vista: str = "frente",
+    objeto: str | None = None,
+    saida: str | None = None,
+) -> list[Image | str]:
+    """Pinta texto, círculos e retângulos no modelo, como um carimbo projetado numa vista.
+
+    marcas: lista de {"tipo": "texto"|"circulo"|"retangulo", "centro": [h, v] em mm nas
+    coordenadas da vista (as de regiao em mapa_de_ilhas), e conforme o tipo "texto" +
+    "altura_mm" (aceita japonês etc.; "fonte" opcional), "diametro_mm" ou "tamanho_mm": [l, a].
+    Opcionais por marca: "vista", "slot", "rotacao" (graus). slot/vista do chamado valem para
+    as marcas sem os seus. Pinta só a superfície mais próxima de quem olha. Para o outro lado
+    do modelo use a vista oposta (frente/tras): nela o eixo horizontal é invertido.
+    Padrão de saída: <nome>_marcas.3mf; nunca sobrescreve. Devolve uma prévia da vista.
+    """
+    resultado = marcas_mod.pintar_marcas(arquivo, marcas, slot, vista, objeto, saida)
+    resultado["verificacao"] = verificar(resultado["arquivo_com_marcas"])
+    png = marcas_mod.previa_marcas(resultado["arquivo_com_marcas"], vista, resultado["objeto"])
+    return [Image(data=png, format="png"), json.dumps(resultado, ensure_ascii=False)]
+
+
+@mcp.tool()
+def previa_pintura(arquivo: str, vista: str = "frente", objeto: str | None = None,
+                   regiao: list[float] | None = None) -> Image:
+    """Desenha o objeto com a pintura fina (subdividida) de verdade, para conferir texto e marcas."""
+    return Image(data=marcas_mod.previa_marcas(arquivo, vista, objeto, regiao), format="png")
 
 
 def _cores_ace() -> list[str]:
