@@ -6,7 +6,7 @@
 [Português](README.pt-BR.md) · [Español](README.es.md)
 
 > [!TIP]
-> **Nothing to install:** [use it in your browser](https://johnnytrindade.github.io/conversor-3mf/). Your files stay on your computer.
+> **Nothing to install:** [use it in your browser](https://conversor.imprimeria3d.com.br/). Your files stay on your computer.
 > The web version covers the Kobra X color conversion (page in Portuguese for now); the other
 > printers, OrcaSlicer, evaluation and the Claude tools need the Python version below.
 

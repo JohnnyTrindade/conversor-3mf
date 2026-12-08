@@ -6,7 +6,7 @@
 [English](README.md) · [Español](README.es.md)
 
 > [!TIP]
-> **Sem instalar nada:** [use no navegador](https://johnnytrindade.github.io/conversor-3mf/). Seus arquivos não saem do seu computador.
+> **Sem instalar nada:** [use no navegador](https://conversor.imprimeria3d.com.br/). Seus arquivos não saem do seu computador.
 > A versão web faz a conversão de cores para a Kobra X; as outras impressoras, o OrcaSlicer, a
 > avaliação e as ferramentas para o Claude precisam da versão em Python abaixo.
 
