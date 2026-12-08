@@ -42,6 +42,10 @@ que lo haga por ti.
 - **Ajusta la purga para cada par de colores.** La tabla de purga (cuánto filamento se descarta en cada
   cambio de color) se recalcula para los carretes que realmente están en tu ACE, y puedes calibrar cada
   par: "el blanco salió grisáceo después del negro" → más purga solo de negro → blanco.
+- **Evalúa si el archivo se imprimirá bien.** Señala voladizos que necesitan soporte, puentes
+  largos, partes que empiezan en el aire, poco contacto con la cama, paredes, capas superiores y
+  relleno débiles y mezcla de materiales. Dibuja un mapa de colores del modelo y, cuando el slicer
+  puede laminarlo, añade tiempo, peso y cuánto soporte generó.
 - **Nunca sobrescribe nada.** Guarda `<nombre>_KobraX.3mf` junto al original.
 
 ## Requisitos
@@ -88,6 +92,8 @@ Después, solo pídelo:
 > "Cambié la ranura 4 por un PLA amarillo"
 >
 > "En el posavasos, pon las hojas de acebo en verde y las estrellas en rojo"
+>
+> "¿Este C:\Descargas\dragon.3mf se imprimirá bien?"
 
 Claude muestra a qué ranura irá cada color antes de convertir. Para repintar, mira un mapa
 numerado del modelo.
@@ -209,6 +215,26 @@ no queda legible.
 En proyectos con más de una placa, abre también el archivo en Anycubic Slicer Next y échale
 un vistazo (ver [Limitaciones](#limitaciones)).
 
+**6b. Evaluar si se imprimirá bien**
+
+> "Evalúa C:\Descargas\dragon.3mf: ¿necesitará soportes?"
+
+Claude muestra un mapa del modelo visto de frente, desde la derecha y desde abajo:
+
+| Color en el mapa | Qué significa |
+|---|---|
+| Verde | Apoyado en la cama |
+| Rojo | Voladizo que necesita soporte |
+| Naranja | Voladizo en el límite: suele salir, con la parte de abajo más fea |
+| Azul | Puente corto, apoyado en los dos lados: se imprime sin soporte |
+| Morado | Puente largo (más de 25 mm): puede ceder en el medio |
+| Círculo amarillo | Parte que empieza en el aire, sin nada debajo |
+
+También da una lista de problemas y avisos, cada uno con una sugerencia: activar el soporte en
+ese objeto, añadir un borde (brim), subir paredes o capas superiores, separar PLA y PETG. Tiene
+en cuenta el soporte activado en un solo objeto. Es una **estimación** basada en la forma y los
+ajustes: no sabe de la humedad del filamento, la nivelación ni la calibración de tu impresora.
+
 **7. Calibrar la purga (color manchado o demasiado desperdicio)**
 
 Cada cambio de color descarta algo de filamento. Muy poco y el color anterior mancha el nuevo; demasiado
@@ -236,7 +262,12 @@ conversor3mf convertir  modelo.3mf --mapa 1=3         # convierte; fuerza el fil
 conversor3mf islas      modelo_KobraX.3mf --vista arriba  # mapa numerado de regiones de color
 conversor3mf repintar   modelo_KobraX.3mf 32=4,3=3    # repinta las islas 32 y 3
 conversor3mf verificar  modelo_KobraX.3mf             # reabre en Anycubic Slicer Next y compara
+conversor3mf evaluar    modelo_KobraX.3mf             # ¿se imprimirá bien? guarda modelo_KobraX_avaliacao.png
 ```
+
+`evaluar` lamina el archivo en Anycubic Slicer Next para obtener tiempo, peso y soporte generado.
+Con `--sin-laminar` solo mira la forma y los ajustes, en segundos. `--png` elige dónde guardar
+el mapa.
 
 Todos los comandos y opciones también funcionan en **portugués e inglés**: usa lo que te
 resulte más natural. La ayuda y los mensajes de error salen en el idioma en que escribes el
@@ -250,7 +281,8 @@ comando, o en el del sistema:
 | `verificar` | `verify` | `verificar` |
 | `islas` | `islands` | `ilhas` |
 | `repintar` | `repaint` | `repintar` |
-| `ace mostrar` / `configurar` / `ranura` | `ace show` / `setup` / `slot` | `ace mostrar` / `definir` / `slot` |
+| `evaluar` `--sin-laminar` | `evaluate` `--no-slice` | `avaliar` `--sem-fatiar` |
+| `ace mostrar` / `configurar` / `ranura` / `leer` | `ace show` / `setup` / `slot` / `read` | `ace mostrar` / `definir` / `slot` / `ler` |
 | `--mapa` `--salida` `--sin-verificar` | `--map` `--output` `--no-verify` | `--mapa` `--saida` `--sem-verificar` |
 | `--vista arriba/abajo/frente/atras/izquierda/derecha` | `--view top/bottom/front/back/left/right` | `--vista cima/baixo/frente/tras/esquerda/direita` |
 | `--color` `--tipo` `--nombre` | `--color` `--type` `--name` | `--cor` `--tipo` `--nome` |
@@ -271,6 +303,12 @@ Ejecuta `conversor3mf --help` para ver todo.
   del G-code y purga por su cuenta; la purga real es tabla × `flush_multiplier` (0,7). Cada par usa el
   valor que Anycubic Slicer Next calculó para él en tus proyectos guardados, o la fórmula de OrcaSlicer
   más el volumen de la boquilla, por tu calibración.
+- **Evaluación.** El modelo se corta en capas, como al laminar. Cada cara orientada hacia abajo se
+  mide por su inclinación y su distancia al material de la capa de abajo: lo que sobresale menos
+  de 1,5 mm (relieves, bordes) se imprime sin soporte, y un techo apoyado en los dos lados es un
+  puente. La inclinación límite es la del propio proyecto (`support_threshold_angle`, 30° por
+  defecto). Cuando el slicer lamina, el G-code muestra cuánto soporte, pared en voladizo y relleno
+  de huecos generó de verdad.
 - **Islas.** Son triángulos conectados del mismo color, después de unir vértices repetidos.
   En triángulos con varios colores, el repintado solo cambia las partes del color de la
   isla, también en el borde.
@@ -288,6 +326,9 @@ Ejecuta `conversor3mf --help` para ver todo.
   Studio.
 - **Más colores que ranuras.** Los colores parecidos se juntan. En proyectos con varias
   placas, puedes imprimir placa por placa y usar `--mapa`.
+- **Evaluación sin laminar.** La línea de comandos del slicer no lamina proyectos de varias placas,
+  archivos aún configurados para otra impresora ni mezclas de PLA con PETG. En esos casos la
+  evaluación usa solo la forma y los ajustes, y lo avisa.
 - **3MF solo con malla.** Los archivos sin un proyecto del slicer dentro no tienen colores
   que convertir.
 

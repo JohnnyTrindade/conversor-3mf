@@ -39,6 +39,10 @@ ao Claude que faça isso por você.
 - **Ajusta a purga para cada par de cores.** A tabela de purga (quanto filamento é descartado em cada
   troca de cor) é recalculada para os carretéis que estão de fato no seu ACE, e você pode calibrar cada
   par: "o branco saiu acinzentado depois do preto" → mais purga só de preto → branco.
+- **Avalia se o arquivo vai imprimir bem.** Aponta balanços que pedem suporte, pontes longas, partes
+  que começam no ar, pouco contato com a mesa, paredes, topo e preenchimento fracos e mistura de
+  materiais. Desenha um mapa colorido do modelo e, quando o slicer consegue fatiar, traz tempo, peso
+  e quanto suporte ele gerou.
 - **Nunca sobrescreve nada.** Grava `<nome>_KobraX.3mf` ao lado do original.
 
 ## Requisitos
@@ -85,6 +89,8 @@ Depois é só pedir:
 > "Troquei o slot 4 por um PLA amarelo"
 >
 > "No porta-copos, deixa as folhas de azevinho verdes e as estrelas vermelhas"
+>
+> "Esse C:\Downloads\dragao.3mf vai imprimir bem?"
 
 O Claude mostra em qual slot cada cor vai sair antes de converter. Para repintar, ele olha
 um mapa numerado do modelo.
@@ -202,6 +208,27 @@ Grava `..._marcas.3mf`. Com bico de 0,4 mm, texto com menos de uns 2 mm de altur
 Em projetos com mais de uma placa, abra também o arquivo no Anycubic Slicer Next e dê uma
 olhada (veja [Limitações](#limitações)).
 
+**6b. Avaliando se vai imprimir bem**
+
+> "Avalia o C:\Downloads\dragao.3mf: vai precisar de suporte?"
+
+O Claude mostra um mapa do modelo visto de frente, da direita e de baixo:
+
+| Cor no mapa | O que quer dizer |
+|---|---|
+| Verde | Encostado na mesa |
+| Vermelho | Balanço que precisa de suporte |
+| Laranja | Balanço no limite: costuma sair, com a parte de baixo mais feia |
+| Azul | Ponte curta, apoiada dos dois lados: imprime sem suporte |
+| Roxo | Ponte longa (mais de 25 mm): pode ceder no meio |
+| Círculo amarelo | Parte que começa no ar, sem nada embaixo |
+
+Junto vem uma lista de problemas e pontos de atenção, cada um com uma sugestão: ligar o suporte
+naquele objeto, pôr borda (brim), aumentar paredes ou topo, separar PLA de PETG. O Claude leva
+em conta o suporte ligado só num objeto. É uma **estimativa** feita pela forma e pelas
+configurações: ela não sabe da umidade do filamento, do nivelamento nem da calibração da sua
+impressora.
+
 **7. Calibrando a purga (cor manchada ou desperdício demais)**
 
 Cada troca de cor descarta um pouco de filamento. Pouco demais e a cor anterior mancha a nova; demais
@@ -229,7 +256,12 @@ conversor3mf converter modelo.3mf --mapa 1=3    # converte; força o filamento 1
 conversor3mf ilhas     modelo_KobraX.3mf --vista cima   # mapa numerado das regiões de cor
 conversor3mf repintar  modelo_KobraX.3mf 32=4,3=3       # repinta as ilhas 32 e 3
 conversor3mf verificar modelo_KobraX.3mf        # reabre no slicer e compara
+conversor3mf avaliar   modelo_KobraX.3mf        # vai imprimir bem? grava modelo_KobraX_avaliacao.png
 ```
+
+`avaliar` fatia o arquivo no Anycubic Slicer Next para trazer tempo, peso e suporte gerado.
+Com `--sem-fatiar` ele olha só a forma e as configurações, em segundos. `--png` escolhe onde
+gravar o mapa.
 
 Todos os comandos e opções também funcionam em **inglês e espanhol**: use o que for mais
 natural para você. A ajuda e as mensagens de erro saem na língua em que você digitou o
@@ -243,7 +275,8 @@ comando, ou na língua do sistema:
 | `verificar` | `verify` | `verificar` |
 | `ilhas` | `islands` | `islas` |
 | `repintar` | `repaint` | `repintar` |
-| `ace mostrar` / `definir` / `slot` | `ace show` / `setup` / `slot` | `ace mostrar` / `configurar` / `ranura` |
+| `avaliar` `--sem-fatiar` | `evaluate` `--no-slice` | `evaluar` `--sin-laminar` |
+| `ace mostrar` / `definir` / `slot` / `ler` | `ace show` / `setup` / `slot` / `read` | `ace mostrar` / `configurar` / `ranura` / `leer` |
 | `--mapa` `--saida` `--sem-verificar` | `--map` `--output` `--no-verify` | `--mapa` `--salida` `--sin-verificar` |
 | `--vista cima/baixo/frente/tras/esquerda/direita` | `--view top/bottom/front/back/left/right` | `--vista arriba/abajo/frente/atras/izquierda/derecha` |
 | `--cor` `--tipo` `--nome` | `--color` `--type` `--name` | `--color` `--tipo` `--nombre` |
@@ -264,6 +297,12 @@ Para forçar uma língua, use `--idioma pt` (ou `en`, `es`) ou a variável
   G-code e faz a purga sozinho; a purga real é tabela × `flush_multiplier` (0,7). Cada par usa o valor
   que o Anycubic Slicer Next calculou para ele nos seus projetos salvos, ou a fórmula do OrcaSlicer
   mais o volume do bico, vezes a sua calibração.
+- **Avaliação.** O modelo é cortado em camadas, como no fatiamento. Cada face virada para baixo
+  é medida pela inclinação e pela distância até o material da camada de baixo: o que avança
+  menos de 1,5 mm (relevos, bordas) imprime sem suporte, e um teto apoiado dos dois lados é
+  ponte. A inclinação limite é a do próprio projeto (`support_threshold_angle`, 30° por padrão).
+  Quando o slicer fatia, o G-code mostra quanto suporte, parede em balanço e preenchimento de
+  vãos ele gerou de fato.
 - **Ilhas.** São triângulos ligados entre si com a mesma cor, depois de juntar vértices
   repetidos. Em triângulos com várias cores, a repintura só muda as partes da cor da ilha,
   inclusive na borda.
@@ -280,6 +319,9 @@ Para forçar uma língua, use `--idioma pt` (ou `en`, `es`) ou a variável
   o conversor usa 1,2 × o tamanho da mesa, que é o que o Bambu Studio usa.
 - **Mais cores que slots.** Cores parecidas são juntadas. Em projetos de várias placas, dá
   para imprimir placa por placa e usar `--mapa`.
+- **Avaliação sem fatiar.** O slicer pela linha de comando não fatia projetos de várias placas,
+  arquivos ainda configurados para outra impressora nem misturas de PLA com PETG. Nesses casos
+  a avaliação usa só a forma e as configurações, e avisa isso.
 - **3MF só com malha.** Arquivos sem projeto do slicer dentro não têm cores para converter.
 
 ## Desenvolvimento

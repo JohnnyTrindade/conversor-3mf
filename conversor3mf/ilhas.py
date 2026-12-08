@@ -160,6 +160,42 @@ def carregar_objetos(caminho: str | Path) -> tuple[list[Objeto], list[str]]:
     return _CACHE[chave]
 
 
+def ler_objetos(z: zipfile.ZipFile, principal: str, ms: str) -> list[Objeto]:
+    """Objetos da mesa com as peças já posicionadas dentro de cada objeto (sem as ilhas)."""
+    extrusores = _extrusores(ms)
+    nomes_obj = {o: n for o, n in re.findall(r'<object id="(\d+)">\s*<metadata key="name" value="([^"]*)"', ms)}
+    corpos: dict[str, dict[str, str]] = {}  # arquivo -> {id do objeto: corpo}
+    construidos = {m.group(1) for m in re.finditer(r'<item\b[^>]*?objectid="(\d+)"', principal)}
+    objetos = []
+    for _, id_, _, corpo in RE_OBJETO.findall(principal):
+        if id_ not in construidos:
+            continue
+        base, pecas = extrusores.get(id_, (1, {}))
+        malhas = []
+        if "<components" in corpo:
+            for attrs in RE_COMPONENTE.findall(corpo):
+                caminho_malha = re.search(r'p:path="/?([^"]+)"', attrs)
+                alvo = re.search(r'objectid="(\d+)"', attrs).group(1)
+                transf = re.search(r'transform="([^"]+)"', attrs)
+                arquivo = caminho_malha.group(1) if caminho_malha else "3D/3dmodel.model"
+                if arquivo not in corpos:
+                    texto = principal if arquivo == "3D/3dmodel.model" else z.read(arquivo).decode("utf8")
+                    corpos[arquivo] = {i: c for _, i, _, c in RE_OBJETO.findall(texto)}
+                if alvo in corpos[arquivo]:
+                    m = _ler_malha(arquivo, alvo, corpos[arquivo][alvo],
+                                   _transformacao(transf.group(1) if transf else None),
+                                   pecas.get(alvo, base))
+                    if m is not None:
+                        malhas.append(m)
+        else:
+            m = _ler_malha("3D/3dmodel.model", id_, corpo, np.eye(4), base)
+            if m is not None:
+                malhas.append(m)
+        if malhas:
+            objetos.append(Objeto(id_, nomes_obj.get(id_, f"objeto {id_}"), malhas))
+    return objetos
+
+
 def _carregar_objetos(caminho: Path) -> tuple[list[Objeto], list[str]]:
     import json
 
@@ -169,37 +205,7 @@ def _carregar_objetos(caminho: Path) -> tuple[list[Objeto], list[str]]:
         ms = z.read("Metadata/model_settings.config").decode("utf8") if "Metadata/model_settings.config" in nomes else ""
         config = json.loads(z.read("Metadata/project_settings.config")) if "Metadata/project_settings.config" in nomes else {}
         cores_slots = [cores.normalizar(c) for c in config.get("filament_colour") or ["#FFFFFF"]]
-        extrusores = _extrusores(ms)
-        nomes_obj = {o: n for o, n in re.findall(r'<object id="(\d+)">\s*<metadata key="name" value="([^"]*)"', ms)}
-        corpos: dict[str, dict[str, str]] = {}  # arquivo -> {id do objeto: corpo}
-        construidos = {m.group(1) for m in re.finditer(r'<item\b[^>]*?objectid="(\d+)"', principal)}
-        objetos = []
-        for _, id_, _, corpo in RE_OBJETO.findall(principal):
-            if id_ not in construidos:
-                continue
-            base, pecas = extrusores.get(id_, (1, {}))
-            malhas = []
-            if "<components" in corpo:
-                for attrs in RE_COMPONENTE.findall(corpo):
-                    caminho_malha = re.search(r'p:path="/?([^"]+)"', attrs)
-                    alvo = re.search(r'objectid="(\d+)"', attrs).group(1)
-                    transf = re.search(r'transform="([^"]+)"', attrs)
-                    arquivo = caminho_malha.group(1) if caminho_malha else "3D/3dmodel.model"
-                    if arquivo not in corpos:
-                        texto = principal if arquivo == "3D/3dmodel.model" else z.read(arquivo).decode("utf8")
-                        corpos[arquivo] = {i: c for _, i, _, c in RE_OBJETO.findall(texto)}
-                    if alvo in corpos[arquivo]:
-                        m = _ler_malha(arquivo, alvo, corpos[arquivo][alvo],
-                                       _transformacao(transf.group(1) if transf else None),
-                                       pecas.get(alvo, base))
-                        if m is not None:
-                            malhas.append(m)
-            else:
-                m = _ler_malha("3D/3dmodel.model", id_, corpo, np.eye(4), base)
-                if m is not None:
-                    malhas.append(m)
-            if malhas:
-                objetos.append(Objeto(id_, nomes_obj.get(id_, f"objeto {id_}"), malhas))
+        objetos = ler_objetos(z, principal, ms)
     for objeto in objetos:
         objeto.ilhas = _ilhas(objeto)
     return objetos, cores_slots

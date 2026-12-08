@@ -39,6 +39,10 @@ it for you.
 - **Tunes the purge for each color pair.** The purge table (how much filament is flushed on each
   color change) is recalculated for the spools really in your ACE, and you can calibrate each pair:
   "white came out gray after black" → more purge only for black → white.
+- **Checks whether a file will print well.** Flags overhangs that need support, long bridges,
+  parts that start in mid-air, little contact with the bed, weak walls, top layers and infill,
+  and mixed materials. It draws a colored map of the model and, when the slicer can slice the
+  file, adds print time, weight and how much support it generated.
 - **Never overwrites anything.** It writes `<name>_KobraX.3mf` next to the original.
 
 ## Requirements
@@ -85,6 +89,8 @@ Then just ask, in any language:
 > "I swapped slot 4 for a yellow PLA"
 >
 > "In the coaster, make the holly leaves green and the stars red"
+>
+> "Will C:\Downloads\dragon.3mf print well?"
 
 Claude shows where each color will go before converting. When recoloring, it looks at a
 numbered map of the model.
@@ -201,6 +207,26 @@ It writes `..._marcas.3mf`. With a 0.4 mm nozzle, text under about 2 mm tall isn
 For projects with more than one plate, also open the file in Anycubic Slicer Next and take
 a look (see [Limitations](#limitations)).
 
+**6b. Checking whether it will print well**
+
+> "Evaluate C:\Downloads\dragon.3mf: will it need supports?"
+
+Claude shows a map of the model seen from the front, the right and below:
+
+| Map color | Meaning |
+|---|---|
+| Green | Touching the bed |
+| Red | Overhang that needs support |
+| Orange | Borderline overhang: usually prints, with a rougher underside |
+| Blue | Short bridge, supported on both sides: prints without support |
+| Purple | Long bridge (over 25 mm): may sag in the middle |
+| Yellow circle | Part that starts in mid-air, with nothing below it |
+
+It also lists problems and warnings, each with a suggestion: turn on support for that object,
+add a brim, raise walls or top layers, keep PLA and PETG apart. Support enabled on a single
+object is taken into account. It is an **estimate** based on shape and settings: it knows
+nothing about filament moisture, bed leveling or your printer's calibration.
+
 **7. Calibrating the purge (color bleeding or too much waste)**
 
 Each color change flushes some filament. Too little and the old color stains the new one; too much
@@ -228,7 +254,12 @@ conversor3mf convert model.3mf --map 1=3          # convert; force filament 1 in
 conversor3mf islands model_KobraX.3mf --view top  # numbered map of color regions
 conversor3mf repaint model_KobraX.3mf 32=4,3=3    # recolor islands 32 and 3
 conversor3mf verify  model_KobraX.3mf             # reopen in Anycubic Slicer Next and compare
+conversor3mf evaluate model_KobraX.3mf            # will it print well? writes model_KobraX_avaliacao.png
 ```
+
+`evaluate` slices the file in Anycubic Slicer Next to get print time, weight and generated
+support. With `--no-slice` it only looks at shape and settings, in seconds. `--png` sets where
+the map is saved.
 
 Every command and option also works in **Portuguese and Spanish**, so use whichever feels
 natural. Help and error messages follow the language you type in, or your system language:
@@ -241,7 +272,8 @@ natural. Help and error messages follow the language you type in, or your system
 | `verify` | `verificar` | `verificar` |
 | `islands` | `ilhas` | `islas` |
 | `repaint` | `repintar` | `repintar` |
-| `ace show` / `setup` / `slot` | `ace mostrar` / `definir` / `slot` | `ace mostrar` / `configurar` / `ranura` |
+| `evaluate` `--no-slice` | `avaliar` `--sem-fatiar` | `evaluar` `--sin-laminar` |
+| `ace show` / `setup` / `slot` / `read` | `ace mostrar` / `definir` / `slot` / `ler` | `ace mostrar` / `configurar` / `ranura` / `leer` |
 | `--map` `--output` `--no-verify` | `--mapa` `--saida` `--sem-verificar` | `--mapa` `--salida` `--sin-verificar` |
 | `--view top/bottom/front/back/left/right` | `--vista cima/baixo/frente/tras/esquerda/direita` | `--vista arriba/abajo/frente/atras/izquierda/derecha` |
 | `--color` `--type` `--name` | `--cor` `--tipo` `--nome` | `--color` `--tipo` `--nombre` |
@@ -262,6 +294,12 @@ variable. Run `conversor3mf --help` for the full list.
   header and flushes by itself; the real purge is table × `flush_multiplier` (0.7). Each pair uses the
   value Anycubic Slicer Next calculated for it in your saved projects, or the OrcaSlicer formula plus
   the nozzle volume, times your calibration.
+- **Evaluation.** The model is cut into layers, like slicing. Each downward face is measured by
+  its angle and its distance to the material in the layer below: anything sticking out less than
+  1.5 mm (reliefs, lips) prints without support, and a ceiling supported on both sides is a
+  bridge. The angle limit is the project's own (`support_threshold_angle`, 30° by default).
+  When the slicer slices the file, the G-code shows how much support, overhang wall and gap
+  infill it really generated.
 - **Islands.** Connected triangles of the same color, after welding duplicate vertices.
   When a triangle has several colors, recoloring only changes the leaves of that island's
   color, including on the island's border.
@@ -278,6 +316,9 @@ variable. Run `conversor3mf --help` for the full list.
   1.2 × the bed size, which is what Bambu Studio uses.
 - **More colors than slots.** Similar colors get merged. For multi-plate projects you can
   print plate by plate and use `--map`.
+- **Evaluation without slicing.** The slicer's command line doesn't slice multi-plate projects,
+  files still set up for another printer, or PLA mixed with PETG. In those cases the evaluation
+  uses only shape and settings, and says so.
 - **Mesh-only 3MF files.** Files without a slicer project inside have no colors to
   convert.
 
