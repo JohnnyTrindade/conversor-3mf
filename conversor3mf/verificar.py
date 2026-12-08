@@ -2,14 +2,38 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 from . import config
 from .projeto import ler_projeto
 
 __all__ = ["verificar"]
+
+_NOME_DA_PLACA = re.compile(rb'(key="plater_name" value=")[^"]*(")')
+
+
+def _copia_sem_nome_de_placa(arquivo: Path, destino: Path) -> Path:
+    """Cópia do 3MF com o nome das placas apagado, ou o próprio arquivo se não houver nome.
+
+    A linha de comando do Anycubic Slicer Next 2.0.0.3 trava (0xC0000005) ao abrir
+    placas com nome; a interface abre normalmente, e ela mesma grava esses nomes.
+    """
+    with zipfile.ZipFile(arquivo) as z:
+        config_modelo = z.read("Metadata/model_settings.config") \
+            if "Metadata/model_settings.config" in z.namelist() else b""
+        if not re.search(rb'key="plater_name" value="[^"]', config_modelo):
+            return arquivo
+        with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as saida:
+            for nome in z.namelist():
+                dados = z.read(nome)
+                if nome == "Metadata/model_settings.config":
+                    dados = _NOME_DA_PLACA.sub(rb"\1\2", dados)
+                saida.writestr(nome, dados)
+    return destino
 
 
 def verificar(arquivo: str | Path, tempo_limite: int = 300) -> dict:
@@ -40,8 +64,9 @@ def verificar(arquivo: str | Path, tempo_limite: int = 300) -> dict:
         }
     with tempfile.TemporaryDirectory() as pasta:
         saida = Path(pasta) / "regravado.3mf"
+        entrada = _copia_sem_nome_de_placa(arquivo, Path(pasta) / "entrada.3mf")
         processo = subprocess.run(
-            [str(executavel), "--export-3mf", str(saida), str(arquivo)],
+            [str(executavel), "--export-3mf", str(saida), str(entrada)],
             capture_output=True, text=True, timeout=tempo_limite, cwd=pasta,
         )
         if processo.returncode != 0 or not saida.exists():
