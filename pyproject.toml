@@ -1,6 +1,6 @@
 [project]
 name = "conversor3mf"
-version = "0.3.0"
+version = "0.4.0"
 description = "Convert Bambu Lab / MakerWorld multicolor 3MF projects to the Anycubic Kobra X, in the slot order of your ACE, with an MCP server for Claude"
 readme = "README.md"
 license = "MIT"
