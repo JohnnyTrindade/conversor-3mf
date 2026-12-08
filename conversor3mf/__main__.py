@@ -101,6 +101,8 @@ def montar_parser(idioma: str) -> argparse.ArgumentParser:
     opcao(a, "--cor", metavar=t("valor_cor"), help=t("ajuda_cor"))
     opcao(a, "--tipo", metavar=t("valor_tipo"), help=t("ajuda_tipo"))
     opcao(a, "--nome", metavar=t("valor_nome"), help=t("ajuda_nome"))
+    a = comando(acoes, "ler", "acao")
+    a.add_argument("conf", nargs="?", metavar="CONF", help=t("ajuda_conf"))
 
     s = comando(sub, "purga")
     acoes = s.add_subparsers(metavar="", required=True)
@@ -150,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
             _mostrar(modulo_ace.carregar().resumo())
         elif a.acao == "definir":
             _mostrar(modulo_ace.definir_molde(a.projeto).resumo())
+        elif a.acao == "ler":
+            _mostrar(modulo_ace.ler_do_slicer(a.conf))
         else:
             _mostrar(modulo_ace.alterar_slot(a.numero, a.cor, a.tipo, a.nome).resumo())
     elif a.comando == "purga":

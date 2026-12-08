@@ -105,6 +105,15 @@ cor de um carretel, atualize assim:
 conversor3mf ace slot 4 --cor "#FFD700" --tipo PLA
 ```
 
+Ou deixe o slicer contar: sincronize o ACE no Anycubic Slicer Next, feche o programa (é ao
+fechar que ele grava a lista) e rode:
+
+```bash
+conversor3mf ace ler
+```
+
+Isso copia cor e material de cada slot da barra lateral do slicer e mostra o que mudou.
+
 Para um material que ainda não está em nenhum slot (ABS, TPU…), salve um projeto novo com
 ele e rode `ace definir` de novo.
 

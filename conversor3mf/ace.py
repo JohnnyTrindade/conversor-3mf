@@ -3,7 +3,8 @@
 O molde é tirado de um projeto salvo pelo próprio Anycubic Slicer Next depois de
 sincronizar o ACE: ele já traz impressora, perfis de filamento e a ordem real
 dos carretéis. O arquivo `dados/meu_ace.json` guarda os slots e pode ser
-editado à mão (por exemplo, para trocar a cor de um slot sem salvar outro molde).
+editado à mão (por exemplo, para trocar a cor de um slot sem salvar outro molde),
+ou atualizado com `ler_do_slicer`, que copia a barra lateral do slicer.
 """
 
 from __future__ import annotations
@@ -12,12 +13,13 @@ import json
 import re
 import zipfile
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 
 from . import cores, purga
-from .config import pasta_dados, pasta_perfis
+from .config import conf_slicer, pasta_dados, pasta_perfis
 
-__all__ = ["Slot", "Ace", "definir_molde", "carregar", "alterar_slot", "aplicar_slots"]
+__all__ = ["Slot", "Ace", "definir_molde", "carregar", "alterar_slot", "aplicar_slots", "ler_do_slicer"]
 
 ARQUIVO_ACE = "meu_ace.json"
 ARQUIVO_MOLDE = "molde_project_settings.json"
@@ -179,6 +181,7 @@ def alterar_slot(numero: int, cor: str | None = None, tipo: str | None = None, n
                 "filamento em algum slot e defina o molde de novo."
             )
         slot.tipo = tipo
+        slot.perfil = _perfil_do_molde(ace.molde, tipo) or slot.perfil
     if cor:
         slot.cor = cores.normalizar(cor)
         slot.nome = cores.nome_da_cor(slot.cor)
@@ -186,6 +189,102 @@ def alterar_slot(numero: int, cor: str | None = None, tipo: str | None = None, n
         slot.nome = nome
     salvar_slots(ace)
     return ace
+
+
+def _perfil_do_molde(molde: dict, tipo: str) -> str | None:
+    """Perfil de filamento que o molde usa para esse tipo (o primeiro slot com ele)."""
+    tipos = list(molde.get("filament_type") or [])
+    perfis = list(molde.get("filament_settings_id") or [])
+    return perfis[tipos.index(tipo)] if tipo in tipos and tipos.index(tipo) < len(perfis) else None
+
+
+_TIPO_NO_NOME = re.compile(r"\b(PETG|PLA|ABS|ASA|TPU|PA|PC|PET|HIPS|PVA)\b", re.IGNORECASE)
+
+
+def _tipo_do_perfil(perfil: str, molde: dict) -> str | None:
+    """Tipo de material de um perfil de filamento: pelo molde, pelo perfil de sistema ou pelo nome."""
+    tipos = list(molde.get("filament_type") or [])
+    for i, nome in enumerate(molde.get("filament_settings_id") or []):
+        if nome == perfil and i < len(tipos):
+            return tipos[i]
+    perfis = pasta_perfis()
+    nome = perfil
+    while perfis is not None and nome:
+        caminho = perfis / "filament" / f"{nome}.json"
+        if not caminho.exists():
+            break
+        dados = json.loads(caminho.read_text(encoding="utf8"))
+        tipo = dados.get("filament_type")
+        if tipo:
+            return tipo[0] if isinstance(tipo, list) else tipo
+        nome = dados.get("inherits")
+    achado = _TIPO_NO_NOME.search(perfil)
+    return achado.group(1).upper() if achado else None
+
+
+def _ler_conf(caminho: Path) -> dict:
+    """O .conf é JSON seguido de uma linha '# MD5 checksum ...'."""
+    texto = caminho.read_text(encoding="utf8")
+    return json.loads(texto[: texto.rfind("}") + 1])
+
+
+def ler_do_slicer(conf: str | Path | None = None, gravar: bool = True) -> dict:
+    """Copia os filamentos que o Anycubic Slicer Next mostra na barra lateral para os slots do ACE.
+
+    Depois de sincronizar o ACE, o slicer deixa na barra lateral um filamento por slot, na ordem
+    da impressora, e guarda essa lista no AnycubicSlicerNext.conf ao fechar. Só cor e tipo mudam;
+    o molde (impressora e perfis) continua o mesmo.
+    """
+    ace = carregar()
+    caminho = Path(conf) if conf else conf_slicer()
+    if not caminho.exists():
+        raise FileNotFoundError(f"não achei a configuração do Anycubic Slicer Next em {caminho}")
+    dados = _ler_conf(caminho)
+    impressora = ace.molde.get("printer_settings_id", "")
+    entrada = next((e for e in dados.get("anycubic_presets") or [] if e.get("machine") == impressora), None)
+    if entrada is None:
+        raise ValueError(f"o slicer ainda não guardou filamentos para {impressora!r}. Abra o slicer, "
+                         "escolha essa impressora, sincronize o ACE e feche o programa.")
+    perfis = [entrada.get("filament", "")] + [entrada[k] for k in sorted(entrada) if re.fullmatch(r"filament_\d+", k)]
+    cores_conf = [c for c in str(entrada.get("filament_colors", "")).split(",") if c]
+    if len(perfis) != len(ace.slots) or len(cores_conf) != len(ace.slots):
+        raise ValueError(
+            f"o slicer está com {len(perfis)} filamentos na barra lateral e o ACE tem {len(ace.slots)} slots. "
+            "Sincronize o ACE no slicer (um filamento por slot) e feche o programa antes de ler de novo."
+        )
+
+    tipos_molde = sorted(set(ace.molde.get("filament_type") or []))
+    mudancas, faltando = [], []
+    for slot, perfil, cor in zip(ace.slots, perfis, cores_conf):
+        tipo = _tipo_do_perfil(perfil, ace.molde)
+        if tipo not in tipos_molde:
+            faltando.append(f"slot {slot.slot}: {tipo or perfil}")
+            continue
+        cor = cores.normalizar(cor)
+        antes = f"{slot.nome} {slot.tipo} ({slot.cor})"
+        if cor != slot.cor:
+            slot.cor, slot.nome = cor, cores.nome_da_cor(cor)
+        slot.tipo = tipo
+        slot.perfil = perfil if perfil in (ace.molde.get("filament_settings_id") or []) else (
+            _perfil_do_molde(ace.molde, tipo) or slot.perfil)
+        depois = f"{slot.nome} {slot.tipo} ({slot.cor})"
+        if depois != antes:
+            mudancas.append(f"slot {slot.slot}: {antes} -> {depois}")
+    if faltando:
+        raise ValueError(
+            f"o molde só tem {tipos_molde}, e o slicer mostra {', '.join(faltando)}. Salve um projeto no "
+            "slicer com o ACE sincronizado e use 'definir' com ele para trazer esse material."
+        )
+    if gravar:
+        salvar_slots(ace)
+    return {
+        **ace.resumo(),
+        "lido_de": str(caminho),
+        "slicer_salvou_em": datetime.fromtimestamp(caminho.stat().st_mtime).strftime("%d/%m/%Y %H:%M"),
+        "mudancas": mudancas or ["nenhuma: os slots já estavam iguais ao slicer"],
+        "aviso": "O slicer não grava essa lista na hora da sincronização (costuma gravar ao fechar). Se você "
+                 "sincronizou o ACE depois desse horário, feche o slicer e leia de novo.",
+    }
 
 
 def aplicar_slots(config: dict, ace: Ace) -> None:

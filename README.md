@@ -105,6 +105,15 @@ spool's color, update it like this:
 conversor3mf ace slot 4 --color "#FFD700" --type PLA
 ```
 
+Or let the slicer tell it: sync the ACE in Anycubic Slicer Next, close the program (it writes
+the list when it closes) and run:
+
+```bash
+conversor3mf ace read
+```
+
+This copies each slot's color and material from the slicer sidebar and shows what changed.
+
 For a material that is not in any slot yet (ABS, TPU…), save a new project with it and run
 `ace setup` again.
 

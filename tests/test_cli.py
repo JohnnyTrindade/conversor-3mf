@@ -31,6 +31,9 @@ class TestIdiomas(unittest.TestCase):
         a = p.parse_args(["ace", "ranura", "4", "--color", "#FFD700", "--nombre", "oro"])
         self.assertEqual((a.comando, a.acao, a.numero, a.cor, a.nome), ("ace", "slot", 4, "#FFD700", "oro"))
         self.assertEqual(p.parse_args(["ace", "setup", "x.3mf"]).acao, "definir")
+        for palavra in ("ler", "read", "leer"):
+            a = p.parse_args(["ace", palavra])
+            self.assertEqual((a.acao, a.conf), ("ler", None))
         for valor, interna in (("top", "cima"), ("arriba", "cima"), ("atrás", "tras"), ("right", "direita")):
             self.assertEqual(p.parse_args(["islands", "x.3mf", "--view", valor]).vista, interna)
         self.assertIsNone(vista_interna("diagonal"))

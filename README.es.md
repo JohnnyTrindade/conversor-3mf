@@ -108,6 +108,16 @@ el color de un carrete, actualízalo así:
 conversor3mf ace ranura 4 --color "#FFD700" --tipo PLA
 ```
 
+O deja que el slicer lo diga: sincroniza el ACE en Anycubic Slicer Next, cierra el programa
+(guarda la lista al cerrarse) y ejecuta:
+
+```bash
+conversor3mf ace leer
+```
+
+Esto copia el color y el material de cada ranura desde la barra lateral del slicer y muestra
+qué cambió.
+
 Para un material que todavía no está en ninguna ranura (ABS, TPU…), guarda un proyecto nuevo
 con él y vuelve a ejecutar `ace configurar`.
 

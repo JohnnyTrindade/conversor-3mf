@@ -23,6 +23,8 @@ mcp = MCPServer(
         "em qual slot cada cor vai sair; se alguma cor ficar 'ruim', pergunte se ele quer trocar o carretel "
         "(alterar_slot) ou forçar outro slot (mapa); só então converter_3mf. Converter nunca sobrescreve "
         "o original. "
+        "Quando o usuário trocar carretéis, o jeito mais rápido é ele sincronizar o ACE no Anycubic Slicer "
+        "Next, fechar o slicer e você chamar ler_ace_do_slicer. "
         "Para recolorir partes de um modelo (ex.: 'folhas em verde'), use mapa_de_ilhas: ele devolve uma "
         "imagem com o número de cada região contínua de mesma cor (ilha). Olhe a imagem, escolha os números "
         "(use regiao para dar zoom se estiverem amontoados, e outra vista se a parte não aparecer de cima), "
@@ -70,6 +72,18 @@ def alterar_slot_ace(slot: int, cor: str | None = None, tipo: str | None = None,
     cor em hexadecimal (#RRGGBB); tipo precisa existir em algum slot do molde (ex.: PLA, PETG).
     """
     return modulo_ace.alterar_slot(slot, cor, tipo, nome).resumo()
+
+
+@mcp.tool()
+def ler_ace_do_slicer(conf: str | None = None) -> dict:
+    """Atualiza os slots do ACE copiando a barra lateral do Anycubic Slicer Next.
+
+    O usuário sincroniza o ACE no slicer e fecha o programa (é ao fechar que a lista é gravada).
+    Só cor e tipo mudam; se aparecer um material que o molde não tem, peça um projeto salvo
+    para definir_molde_ace. Mostre 'mudancas' e 'slicer_salvou_em' ao usuário.
+    conf: caminho do AnycubicSlicerNext.conf, se não for o padrão.
+    """
+    return modulo_ace.ler_do_slicer(conf)
 
 
 @mcp.tool()

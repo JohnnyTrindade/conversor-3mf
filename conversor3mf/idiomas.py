@@ -27,6 +27,7 @@ NOMES = {
     "mostrar": {"pt": "mostrar", "en": "show", "es": "mostrar"},
     "definir": {"pt": "definir", "en": "setup", "es": "configurar"},
     "slot": {"pt": "slot", "en": "slot", "es": "ranura"},
+    "ler": {"pt": "ler", "en": "read", "es": "leer"},
     "purga": {"pt": "purga", "en": "purge", "es": "purga"},
     "ajustar": {"pt": "ajustar", "en": "adjust", "es": "ajustar"},
     "nivel": {"pt": "nivel", "en": "level", "es": "nivel"},
@@ -118,6 +119,16 @@ TEXTOS = {
         "pt": "troca cor, tipo ou nome de um slot",
         "en": "change a slot's color, type or name",
         "es": "cambia el color, tipo o nombre de una ranura",
+    },
+    "ler": {
+        "pt": "copia os slots da barra lateral do Anycubic Slicer Next (sincronize o ACE e feche o slicer antes)",
+        "en": "copy the slots from the Anycubic Slicer Next sidebar (sync the ACE and close the slicer first)",
+        "es": "copia las ranuras de la barra lateral de Anycubic Slicer Next (sincroniza el ACE y cierra el slicer antes)",
+    },
+    "ajuda_conf": {
+        "pt": "arquivo AnycubicSlicerNext.conf (padrão: o do usuário)",
+        "en": "AnycubicSlicerNext.conf file (default: the user's)",
+        "es": "archivo AnycubicSlicerNext.conf (por defecto: el del usuario)",
     },
     "purga": {
         "pt": "mostra e calibra a purga de cada troca de cor",
