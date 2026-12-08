@@ -5,6 +5,12 @@
 **Imprime modelos multicolor de MakerWorld en una Anycubic Kobra X sin volver a colorear nada.**
 [English](README.md) · [Português](README.pt-BR.md)
 
+> [!WARNING]
+> **Otras Anycubic con ACE son experimentales** (Kobra 3, Kobra 3 Max, Kobra S1, S1 Max, Kobra 4).
+> La conversión se comprobó y se laminó en Anycubic Slicer Next, pero todavía no se imprimió en
+> ellas. Comprueba el archivo en el slicer antes de imprimir. Solo la Kobra X está confirmada con
+> impresiones reales. ¿Imprimiste en una? [Cuéntalo en un issue](https://github.com/JohnnyTrindade/conversor-3mf/issues).
+
 La mayoría de los 3MF multicolor de MakerWorld están hechos para impresoras Bambu Lab. Al
 abrirlos en Anycubic Slicer Next, los colores entran en el orden de filamentos del archivo,
 no en el orden de los carretes de tu ACE. Después de sincronizar el ACE, quedan cambiados.
@@ -325,8 +331,10 @@ Ejecuta `conversor3mf --help` para ver todo.
   las placas una al lado de otra, con un espacio entre ellas. La cama en sí mide
   260 × 260 mm; la distancia de una placa a la siguiente (314,4 mm hacia el lado y 328,8 mm
   hacia abajo) se midió en proyectos guardados por Anycubic Slicer Next 2.0.0.3 para la
-  Kobra X. En otras impresoras, el conversor usa 1,2 × el tamaño de la cama, como Bambu
-  Studio.
+  Kobra X. En las otras Anycubic se calcula a partir del dibujo de la cama que usa el slicer
+  (1,2 × (tamaño del dibujo − 2 mm), la misma cuenta que da los valores de la Kobra X), sin
+  medir: si las piezas aparecen unos milímetros fuera del centro de una placa, avísanos. En
+  impresoras de otras marcas, el conversor usa 1,2 × el tamaño de la cama, como Bambu Studio.
 - **Más colores que ranuras.** Los colores parecidos se juntan. En proyectos con varias
   placas, puedes imprimir placa por placa y usar `--mapa`.
 - **Evaluación sin laminar.** La línea de comandos del slicer no lamina proyectos de varias placas,

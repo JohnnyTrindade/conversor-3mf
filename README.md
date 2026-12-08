@@ -5,6 +5,12 @@
 **Print MakerWorld multicolor models on an Anycubic Kobra X without recoloring anything.**
 [Português](README.pt-BR.md) · [Español](README.es.md)
 
+> [!WARNING]
+> **Other Anycubic printers with ACE are experimental** (Kobra 3, Kobra 3 Max, Kobra S1, S1 Max,
+> Kobra 4). Conversion was checked and sliced in Anycubic Slicer Next, but has not been printed on
+> them yet. Check the file in the slicer before printing. Only the Kobra X is confirmed with real
+> prints. Printed on one of them? Please [tell us in an issue](https://github.com/JohnnyTrindade/conversor-3mf/issues).
+
 Most multicolor 3MF files on MakerWorld are made for Bambu Lab printers. When you open
 one in Anycubic Slicer Next, the colors come in the file's filament order, not the order
 of the spools in your ACE. After syncing the ACE they end up swapped. Painted models are
@@ -315,8 +321,11 @@ variable. Run `conversor3mf --help` for the full list.
 - **Distance between plates in the slicer.** Multi-plate projects are laid out side by side
   in the slicer, with a gap between plates. The bed itself is 260 × 260 mm; the distance
   from one plate to the next (314.4 mm sideways, 328.8 mm down) was measured from projects
-  saved by Anycubic Slicer Next 2.0.0.3 for the Kobra X. Other printers fall back to
-  1.2 × the bed size, which is what Bambu Studio uses.
+  saved by Anycubic Slicer Next 2.0.0.3 for the Kobra X. On other Anycubic printers
+  it is calculated from the bed drawing the slicer uses (1.2 × (drawing size − 2 mm), the same
+  formula that gives the Kobra X values), not measured: if parts show up a few millimeters off
+  the center of a plate, please tell us. Printers from other brands fall back to 1.2 × the bed
+  size, which is what Bambu Studio uses.
 - **More colors than slots.** Similar colors get merged. For multi-plate projects you can
   print plate by plate and use `--map`.
 - **Evaluation without slicing.** The slicer's command line doesn't slice multi-plate projects,

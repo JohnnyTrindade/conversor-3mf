@@ -5,6 +5,12 @@
 **Imprima modelos multicoloridos do MakerWorld na Anycubic Kobra X sem recolorir nada.**
 [English](README.md) · [Español](README.es.md)
 
+> [!WARNING]
+> **Outras Anycubic com ACE são experimentais** (Kobra 3, Kobra 3 Max, Kobra S1, S1 Max, Kobra 4).
+> A conversão foi conferida e fatiada no Anycubic Slicer Next, mas ainda não foi impressa nelas.
+> Confira o arquivo no slicer antes de imprimir. Só a Kobra X está confirmada com impressões
+> reais. Imprimiu numa delas? [Conte numa issue](https://github.com/JohnnyTrindade/conversor-3mf/issues).
+
 A maioria dos 3MF multicoloridos do MakerWorld é feita para impressoras Bambu Lab. No
 Anycubic Slicer Next, as cores entram na ordem dos filamentos do arquivo, e não na ordem
 dos carretéis do seu ACE. Depois de sincronizar o ACE, elas ficam trocadas. Em modelos
@@ -318,8 +324,11 @@ Para forçar uma língua, use `--idioma pt` (ou `en`, `es`) ou a variável
 - **Distância entre as placas no slicer.** Em projetos de várias placas, o slicer desenha
   as placas lado a lado, com um vão entre elas. A mesa em si tem 260 × 260 mm; a distância
   de uma placa até a seguinte (314,4 mm para o lado e 328,8 mm para baixo) foi medida em
-  projetos salvos pelo Anycubic Slicer Next 2.0.0.3 para a Kobra X. Nas outras impressoras,
-  o conversor usa 1,2 × o tamanho da mesa, que é o que o Bambu Studio usa.
+  projetos salvos pelo Anycubic Slicer Next 2.0.0.3 para a Kobra X. Nas outras Anycubic, ela é
+  calculada pelo desenho da mesa que o slicer usa (1,2 × (tamanho do desenho − 2 mm), a mesma
+  conta que dá os valores da Kobra X), sem medição: se as peças aparecerem alguns milímetros fora
+  do centro de uma placa, avise. Em impressoras de outras marcas, o conversor usa 1,2 × o tamanho
+  da mesa, que é o que o Bambu Studio usa.
 - **Mais cores que slots.** Cores parecidas são juntadas. Em projetos de várias placas, dá
   para imprimir placa por placa e usar `--mapa`.
 - **Avaliação sem fatiar.** O slicer pela linha de comando não fatia projetos de várias placas,
