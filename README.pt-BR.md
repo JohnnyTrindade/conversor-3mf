@@ -139,6 +139,12 @@ carretéis que estão de fato na impressora.
 >
 > "O que tem no meu ACE agora?"
 
+Trocou vários? Sincronize o ACE no Anycubic Slicer Next, feche o slicer e peça:
+
+> "Atualiza o meu ACE pelo slicer"
+
+O Claude copia cor e material de cada slot da barra lateral do slicer e mostra o que mudou.
+
 Para um material que ainda não está em nenhum slot (ABS, TPU…), repita o passo 1 com um
 projeto que use esse material.
 

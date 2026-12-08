@@ -143,6 +143,13 @@ los carretes que tienes cargados.
 >
 > "¿Qué hay en mi ACE ahora?"
 
+¿Cambiaste varios? Sincroniza el ACE en Anycubic Slicer Next, cierra el slicer y pide:
+
+> "Actualiza mi ACE desde el slicer"
+
+Claude copia el color y el material de cada ranura desde la barra lateral del slicer y muestra
+qué cambió.
+
 Para un material que todavía no está en ninguna ranura (ABS, TPU…), repite el paso 1 con un
 proyecto que lo use.
 

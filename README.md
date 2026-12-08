@@ -139,6 +139,12 @@ spools you actually have loaded.
 >
 > "What's in my ACE right now?"
 
+Swapped several? Sync the ACE in Anycubic Slicer Next, close the slicer and ask:
+
+> "Update my ACE from the slicer"
+
+Claude copies each slot's color and material from the slicer sidebar and shows what changed.
+
 For a material that isn't in any slot yet (ABS, TPU…), repeat step 1 with a project that
 uses it.
 
