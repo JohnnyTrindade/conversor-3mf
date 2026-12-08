@@ -175,3 +175,64 @@ def criar_molde_anycubic(caminho: Path) -> Path:
         z.writestr("3D/3dmodel.model", principal)
         z.writestr("Metadata/project_settings.config", json.dumps(config))
     return caminho
+
+
+def _projeto_de_pecas(caminho: Path, pecas: list[tuple[int, tuple]], placas: list[list[int]], cores_hex: list[str],
+                      tipo: str = "PLA") -> Path:
+    """Projeto Bambu em que cada peça (uma caixa) tem o seu filamento.
+
+    pecas: (filamento, caixa) por peça; placas: índices das peças de cada placa (cada
+    placa vira um objeto com as suas peças).
+    """
+    objetos_malha = "".join(_malha(str(i + 1), [(*caixa(*c), None)]) for i, (_, c) in enumerate(pecas))
+    recursos, itens, ms_objetos, ms_placas = [], [], [], []
+    for p, indices in enumerate(placas, start=1):
+        oid = str(100 + p)
+        comps = "".join(
+            f'<component p:path="/3D/Objects/pecas.model" objectid="{i + 1}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'
+            for i in indices)
+        recursos.append(f'  <object id="{oid}" type="model"><components>{comps}</components></object>\n')
+        itens.append(f'  <item objectid="{oid}" transform="1 0 0 0 1 0 0 0 1 {128 + (p - 1) * 307.2} 128 0" printable="1"/>\n')
+        partes = "".join(
+            f'    <part id="{i + 1}" subtype="normal_part"><metadata key="name" value="peca {i + 1}"/>'
+            f'<metadata key="extruder" value="{pecas[i][0]}"/></part>\n' for i in indices)
+        ms_objetos.append(f'  <object id="{oid}">\n    <metadata key="name" value="placa {p}"/>\n'
+                          f'    <metadata key="extruder" value="{pecas[indices[0]][0]}"/>\n{partes}  </object>\n')
+        ms_placas.append(f'  <plate>\n    <metadata key="plater_id" value="{p}"/>\n    <model_instance>\n'
+                         f'      <metadata key="object_id" value="{oid}"/>\n      <metadata key="instance_id" value="0"/>\n'
+                         '    </model_instance>\n  </plate>\n')
+    principal = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" '
+        'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
+        'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">\n'
+        ' <metadata name="Application">BambuStudio-02.04.00.70</metadata>\n <resources>\n'
+        + "".join(recursos) + " </resources>\n <build>\n" + "".join(itens) + " </build>\n</model>\n"
+    )
+    config = {
+        "printer_model": "Bambu Lab A1",
+        "printer_settings_id": "Bambu Lab A1 0.4 nozzle",
+        "printable_area": ["0x0", "256x0", "256x256", "0x256"],
+        "filament_colour": cores_hex,
+        "filament_type": [tipo] * len(cores_hex),
+        "filament_settings_id": [f"Generic {tipo} @BBL A1"] * len(cores_hex),
+        "layer_height": "0.2",
+        "initial_layer_print_height": "0.2",
+        "version": "02.04.00.70",
+    }
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    rels = ('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Target="{}" Id="rel-1" '
+            'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+    with zipfile.ZipFile(caminho, "w") as z:
+        z.writestr("[Content_Types].xml", xml + (
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'))
+        z.writestr("_rels/.rels", xml + rels.format("/3D/3dmodel.model"))
+        z.writestr("3D/_rels/3dmodel.model.rels", xml + rels.format("/3D/Objects/pecas.model"))
+        z.writestr("3D/3dmodel.model", principal)
+        z.writestr("3D/Objects/pecas.model", _modelo(objetos_malha))
+        z.writestr("Metadata/model_settings.config",
+                   '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n' + "".join(ms_objetos + ms_placas) + "</config>\n")
+        z.writestr("Metadata/project_settings.config", json.dumps(config))
+    return caminho
