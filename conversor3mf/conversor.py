@@ -18,7 +18,7 @@ from .projeto import CHAVES_FUNCAO, RE_PINTURA, Projeto, ler_projeto
 __all__ = ["Associacao", "Plano", "planejar", "converter", "Resultado"]
 
 # Escolhas do designer que fazem sentido em qualquer impressora. Velocidades,
-# acelerações e temperaturas ficam com o perfil de fábrica da Kobra X.
+# acelerações e temperaturas ficam com o perfil de fábrica da impressora do molde.
 CHAVES_DO_MODELO = [
     "layer_height", "initial_layer_print_height", "wall_loops", "top_shell_layers",
     "bottom_shell_layers", "top_shell_thickness", "bottom_shell_thickness",
@@ -238,7 +238,7 @@ def _area(config: dict) -> tuple[float, float, float, float]:
 
 
 def _espacamento(config: dict) -> tuple[float, float]:
-    medido = modulo_ace.ESPACAMENTO_PLACAS.get(config.get("printer_model", ""))
+    medido = modulo_ace.espacamento_placas(config.get("printer_model", ""))
     if medido:
         return medido
     x0, y0, x1, y1 = _area(config)
@@ -376,11 +376,12 @@ def _remapear_trocas(xml: str, mapa: dict[int, int], config: dict) -> str:
     return re.sub(r"<layer\b[^>]*/>", troca, xml)
 
 
-def _destino_livre(origem: Path) -> Path:
-    candidato = origem.with_name(f"{origem.stem}_KobraX.3mf")
+def _destino_livre(origem: Path, impressora: str) -> Path:
+    sufixo = modulo_ace.nome_curto(impressora)
+    candidato = origem.with_name(f"{origem.stem}_{sufixo}.3mf")
     contador = 2
     while candidato.exists():
-        candidato = origem.with_name(f"{origem.stem}_KobraX_{contador}.3mf")
+        candidato = origem.with_name(f"{origem.stem}_{sufixo}_{contador}.3mf")
         contador += 1
     return candidato
 
@@ -396,7 +397,7 @@ def converter(
     projeto = ler_projeto(origem)
     plano = planejar(projeto, ace, mapa_manual)
     mapa = plano.mapa
-    destino = Path(destino) if destino else _destino_livre(origem)
+    destino = Path(destino) if destino else _destino_livre(origem, ace.impressora)
     if destino.exists():
         raise ValueError(f"{destino} já existe; escolha outro nome")
 
@@ -409,7 +410,7 @@ def converter(
     bx0, by0, bx1, by1 = _area(config)
     if ax1 - ax0 > bx1 - bx0 + 1 or ay1 - ay0 > by1 - by0 + 1:
         avisos.append(
-            f"A mesa original ({ax1 - ax0:.0f}x{ay1 - ay0:.0f} mm) é maior que a da Kobra X "
+            f"A mesa original ({ax1 - ax0:.0f}x{ay1 - ay0:.0f} mm) é maior que a da {ace.impressora} "
             f"({bx1 - bx0:.0f}x{by1 - by0:.0f} mm). Confira se as peças cabem em cada placa."
         )
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 import zipfile
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -26,6 +27,48 @@ ARQUIVO_MOLDE = "molde_project_settings.json"
 
 # Espaçamento entre placas medido em projetos salvos pelo Anycubic Slicer Next
 ESPACAMENTO_PLACAS = {"Anycubic Kobra X": (314.4, 328.8)}
+
+
+def nome_curto(impressora: str) -> str:
+    """'Anycubic Kobra S1 Max' -> 'KobraS1Max', usado no nome do arquivo convertido."""
+    nome = re.sub(r"^Anycubic\s+", "", impressora or "")
+    return re.sub(r"[^0-9A-Za-z]", "", nome) or "Anycubic"
+
+
+def _tamanho_stl(caminho: Path) -> tuple[float, float] | None:
+    dados = caminho.read_bytes()
+    if dados[:5] == b"solid" and b"facet" in dados[:400]:
+        pontos = [tuple(map(float, v)) for v in re.findall(rb"vertex\s+(\S+)\s+(\S+)\s+(\S+)", dados)]
+    else:
+        n = struct.unpack("<I", dados[80:84])[0]
+        pontos = [struct.unpack("<3f", dados[84 + i * 50 + 12 + 12 * k: 84 + i * 50 + 24 + 12 * k])
+                  for i in range(n) for k in range(3)]
+    if not pontos:
+        return None
+    xs, ys = [p[0] for p in pontos], [p[1] for p in pontos]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def espacamento_placas(impressora: str) -> tuple[float, float] | None:
+    """Distância de uma placa à seguinte no Anycubic Slicer Next.
+
+    Medida na Kobra X; nas outras Anycubic é calculada pelo desenho da mesa que o slicer usa:
+    1,2 × (tamanho do desenho − 2 mm), a mesma conta que dá os 314,4 × 328,8 da Kobra X.
+    """
+    if impressora in ESPACAMENTO_PLACAS:
+        return ESPACAMENTO_PLACAS[impressora]
+    perfis = pasta_perfis()
+    caminho = perfis / "machine" / f"{impressora}.json" if perfis and impressora else None
+    if caminho is None or not caminho.exists():
+        return None
+    try:
+        modelo = json.loads(caminho.read_text(encoding="utf8")).get("bed_model")
+        tamanho = _tamanho_stl(perfis / modelo) if modelo and (perfis / modelo).exists() else None
+    except (OSError, ValueError, struct.error):
+        return None
+    if not tamanho:
+        return None
+    return round(1.2 * (tamanho[0] - 2), 1), round(1.2 * (tamanho[1] - 2), 1)
 
 
 @dataclass
@@ -117,6 +160,9 @@ def definir_molde(projeto_3mf: str | Path) -> Ace:
     config["_aplicativo"] = app.group(1) if app else f"BambuStudio-{config.get('version', '2.0.0.3')}"
 
     n = len(config.get("filament_colour") or [])
+    if n < 2:
+        raise ValueError("o projeto tem um filamento só. Sincronize o ACE no slicer (um filamento por slot) "
+                         "e salve o projeto de novo")
     slots = [
         Slot(
             slot=i + 1,

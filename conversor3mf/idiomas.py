@@ -61,9 +61,9 @@ VISTAS = {
 
 TEXTOS = {
     "descricao": {
-        "pt": "Converte 3MF da Bambu/MakerWorld para a Anycubic Kobra X na ordem dos slots do seu ACE.",
-        "en": "Convert Bambu/MakerWorld 3MF files to the Anycubic Kobra X in your ACE slot order.",
-        "es": "Convierte archivos 3MF de Bambu/MakerWorld para la Anycubic Kobra X en el orden de las ranuras de tu ACE.",
+        "pt": "Converte 3MF da Bambu/MakerWorld para a Anycubic Kobra X (e outras Anycubic com ACE) na ordem dos slots do seu ACE.",
+        "en": "Convert Bambu/MakerWorld 3MF files to the Anycubic Kobra X (and other Anycubic printers with ACE) in your ACE slot order.",
+        "es": "Convierte archivos 3MF de Bambu/MakerWorld para la Anycubic Kobra X (y otras Anycubic con ACE) en el orden de las ranuras de tu ACE.",
     },
     "rodape": {
         "pt": "Os comandos também funcionam em inglês e espanhol (ex.: convert, convertir).",

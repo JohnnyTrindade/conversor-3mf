@@ -50,8 +50,11 @@ it for you.
 - Windows with **Anycubic Slicer Next** installed. It is detected automatically; if not,
   set `CONVERSOR3MF_SLICER` to its folder.
 - **Python 3.10+**.
-- An Anycubic **Kobra X** with ACE. Other Anycubic printers may work but are untested;
-  see [Limitations](#limitations).
+- An Anycubic **Kobra X** with ACE. **Experimental:** other Anycubic printers with ACE (Kobra 3,
+  Kobra 3 Max, Kobra S1, S1 Max, Kobra 4) use the same scheme. Just save the template with your
+  printer. On the Kobra S1 and Kobra 3, conversion was checked and sliced in the slicer, but nobody
+  has printed yet. The file is named after the printer (`_KobraS1.3mf`, `_Kobra3.3mf`). Check it in
+  the slicer before printing and, if you can, report the result in an issue.
 
 **Tested with:** Kobra X firmware 2.0.2.8 and Anycubic Slicer Next 2.0.0.3. If you use other
 versions and something behaves differently, please open an issue with your versions.

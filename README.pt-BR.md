@@ -43,15 +43,18 @@ ao Claude que faça isso por você.
   que começam no ar, pouco contato com a mesa, paredes, topo e preenchimento fracos e mistura de
   materiais. Desenha um mapa colorido do modelo e, quando o slicer consegue fatiar, traz tempo, peso
   e quanto suporte ele gerou.
-- **Nunca sobrescreve nada.** Grava `<nome>_KobraX.3mf` ao lado do original.
+- **Nunca sobrescreve nada.** Grava `<nome>_KobraX.3mf` (ou com o nome da sua impressora) ao lado do original.
 
 ## Requisitos
 
 - Windows com o **Anycubic Slicer Next** instalado. Ele é detectado sozinho; se não for,
   defina `CONVERSOR3MF_SLICER` com a pasta dele.
 - **Python 3.10 ou mais novo**.
-- Uma **Kobra X** com ACE. Outras impressoras Anycubic podem funcionar, mas não foram
-  testadas (veja [Limitações](#limitações)).
+- Uma **Kobra X** com ACE. **Experimental:** outras Anycubic com ACE (Kobra 3, Kobra 3 Max,
+  Kobra S1, S1 Max, Kobra 4) usam o mesmo esquema. Basta salvar o molde com a sua impressora.
+  Na Kobra S1 e na Kobra 3, a conversão foi conferida e fatiada no slicer, mas ninguém imprimiu
+  ainda. O arquivo sai com o nome da impressora (`_KobraS1.3mf`, `_Kobra3.3mf`). Confira no slicer
+  antes de imprimir e, se puder, conte o resultado numa issue.
 
 **Testado com:** firmware 2.0.2.8 da Kobra X e Anycubic Slicer Next 2.0.0.3. Se você usa outras
 versões e algo se comportar diferente, abra uma issue informando as suas versões.

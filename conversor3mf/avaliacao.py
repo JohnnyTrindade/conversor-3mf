@@ -551,7 +551,7 @@ def fatiar(arquivo: Path, placas: int, cfg: dict, tempo_limite: int = 600) -> di
     impressora = _texto(cfg.get("printer_model"), "")
     if impressora and not impressora.startswith("Anycubic"):
         return {"fatiado": False,
-                "motivo": f"o arquivo ainda está configurado para {impressora}; converta para a Kobra X e "
+                "motivo": f"o arquivo ainda está configurado para {impressora}; converta para a sua Anycubic e "
                           "avalie o convertido para ter tempo, peso e o que o slicer gera"}
     if placas > 1:
         return {"fatiado": False,

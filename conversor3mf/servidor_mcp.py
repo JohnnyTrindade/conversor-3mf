@@ -1,4 +1,4 @@
-"""Servidor MCP: deixa o Claude inspecionar, planejar e converter 3MF para a Kobra X."""
+"""Servidor MCP: deixa o Claude inspecionar, planejar e converter 3MF para a Kobra X e outras Anycubic com ACE."""
 
 from __future__ import annotations
 
@@ -19,7 +19,8 @@ mcp = MCPServer(
     "conversor-3mf-kobra-x",
     instructions=(
         "Converte projetos 3MF feitos para impressoras Bambu Lab (MakerWorld) para a Anycubic Kobra X "
-        "com ACE, colocando cada cor do modelo no slot do ACE onde aquele carretel está. "
+        "(ou outra Anycubic com ACE: Kobra 3, S1, 4, conforme o molde; nelas é experimental, então avise "
+        "o usuário para conferir no slicer antes de imprimir) com ACE, colocando cada cor do modelo no slot do ACE onde aquele carretel está. "
         "Fluxo: ver_ace para saber os carretéis carregados; planejar_conversao para mostrar ao usuário "
         "em qual slot cada cor vai sair; se alguma cor ficar 'ruim', pergunte se ele quer trocar o carretel "
         "(alterar_slot) ou forçar outro slot (mapa); só então converter_3mf. Converter nunca sobrescreve "
@@ -131,7 +132,7 @@ def planejar_conversao(arquivo: str, mapa: dict[str, int] | None = None) -> dict
 
 @mcp.tool()
 def converter_3mf(arquivo: str, mapa: dict[str, int] | None = None, saida: str | None = None) -> dict:
-    """Grava o projeto convertido para a Kobra X (padrão: <nome>_KobraX.3mf ao lado do original) e confere no slicer.
+    """Grava o projeto convertido para a impressora do molde (padrão: <nome>_KobraX.3mf, ou o nome da impressora, ao lado do original) e confere no slicer.
 
     mapa funciona como em planejar_conversao. Nunca sobrescreve arquivos existentes.
     """

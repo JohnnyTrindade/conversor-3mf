@@ -53,8 +53,11 @@ que lo haga por ti.
 - Windows con **Anycubic Slicer Next** instalado. Se detecta solo; si no, define
   `CONVERSOR3MF_SLICER` con su carpeta.
 - **Python 3.10 o superior**.
-- Una **Kobra X** con ACE. Otras impresoras Anycubic pueden funcionar, pero no están
-  probadas (ver [Limitaciones](#limitaciones)).
+- Una **Kobra X** con ACE. **Experimental:** otras Anycubic con ACE (Kobra 3, Kobra 3 Max,
+  Kobra S1, S1 Max, Kobra 4) usan el mismo esquema. Basta guardar la plantilla con tu impresora.
+  En la Kobra S1 y la Kobra 3, la conversión se comprobó y se laminó en el slicer, pero nadie la
+  imprimió todavía. El archivo lleva el nombre de la impresora (`_KobraS1.3mf`, `_Kobra3.3mf`).
+  Compruébalo en el slicer antes de imprimir y, si puedes, cuenta el resultado en un issue.
 
 **Probado con:** firmware 2.0.2.8 de la Kobra X y Anycubic Slicer Next 2.0.0.3. Si usas otras
 versiones y algo se comporta distinto, abre un issue indicando tus versiones.

@@ -151,17 +151,19 @@ def criar_projeto_bambu(caminho: Path) -> Path:
     return caminho
 
 
-def criar_molde_anycubic(caminho: Path) -> Path:
+def criar_molde_anycubic(caminho: Path, impressora: str = "Anycubic Kobra X", lado: int = 260,
+                         slots: list[tuple[str, str]] | None = None) -> Path:
+    slots = SLOTS_KOBRA if slots is None else slots
     config = {
-        "printer_model": "Anycubic Kobra X",
-        "printer_settings_id": "Anycubic Kobra X 0.4 nozzle",
-        "printable_area": ["0x0", "260x0", "260x260", "0x260"],
-        "filament_colour": [c for c, _ in SLOTS_KOBRA],
-        "filament_colour_info": [c for c, _ in SLOTS_KOBRA],
-        "filament_type": [t for _, t in SLOTS_KOBRA],
-        "filament_settings_id": [f"Anycubic {t} @Anycubic Kobra X 0.4 nozzle" for _, t in SLOTS_KOBRA],
-        "nozzle_temperature": ["210", "210", "240", "240"],
-        "print_settings_id": "0.20mm Standard @Anycubic Kobra X 0.4 nozzle",
+        "printer_model": impressora,
+        "printer_settings_id": f"{impressora} 0.4 nozzle",
+        "printable_area": ["0x0", f"{lado}x0", f"{lado}x{lado}", f"0x{lado}"],
+        "filament_colour": [c for c, _ in slots],
+        "filament_colour_info": [c for c, _ in slots],
+        "filament_type": [t for _, t in slots],
+        "filament_settings_id": [f"Anycubic {t} @{impressora} 0.4 nozzle" for _, t in slots],
+        "nozzle_temperature": ["240" if t == "PETG" else "210" for _, t in slots],
+        "print_settings_id": f"0.20mm Standard @{impressora} 0.4 nozzle",
         "layer_height": "0.2",
         "wall_loops": "2",
         "sparse_infill_speed": "200",
