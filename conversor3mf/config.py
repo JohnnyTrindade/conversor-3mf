@@ -1,8 +1,10 @@
 """Onde ficam os dados do usuário e o Anycubic Slicer Next.
 
 Variáveis de ambiente (opcionais):
-- CONVERSOR3MF_DADOS: pasta do molde e dos slots do ACE
+- CONVERSOR3MF_DADOS: pasta do molde e dos slots do ACE (sem ela, no Windows, também procura a
+  cópia desviada para apps empacotados; veja _pasta_windows)
 - CONVERSOR3MF_SLICER: pasta de instalação do Anycubic Slicer Next (ou o executável)
+- CONVERSOR3MF_SLICER_CONF: arquivo AnycubicSlicerNext.conf (configuração do usuário no slicer)
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-__all__ = ["pasta_dados", "pasta_slicer", "executavel_slicer", "pasta_perfis"]
+__all__ = ["pasta_dados", "pasta_slicer", "executavel_slicer", "pasta_perfis", "conf_slicer"]
 
 NOME_APP = "conversor3mf"
 
@@ -20,10 +22,32 @@ def pasta_dados() -> Path:
     if os.environ.get("CONVERSOR3MF_DADOS"):
         return Path(os.environ["CONVERSOR3MF_DADOS"])
     if sys.platform == "win32":
-        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / NOME_APP
+        return _pasta_windows()
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / NOME_APP
     return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / NOME_APP
+
+
+def _pasta_windows() -> Path:
+    """%APPDATA%\\conversor3mf, ou a cópia que o Windows criou para um app empacotado.
+
+    Programas iniciados por apps da Microsoft Store/MSIX (ex.: Claude Desktop rodando o servidor
+    MCP) gravam em %APPDATA% sem saber que o Windows desvia para
+    %LOCALAPPDATA%\\Packages\\<app>\\LocalCache\\Roaming. Quem roda fora do app (um terminal comum)
+    não enxerga esses dados. Por isso, entre as pastas que existem, vale a de meu_ace.json mais novo.
+    """
+    real = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / NOME_APP
+    local = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    candidatas = [real, *sorted((local / "Packages").glob(f"*/LocalCache/Roaming/{NOME_APP}"))]
+
+    def data(p: Path) -> float:
+        try:
+            return (p / "meu_ace.json").stat().st_mtime
+        except OSError:
+            return -1.0
+
+    melhor = max(candidatas, key=data)  # empate (ou nada existe): a primeira, a pasta normal
+    return melhor if data(melhor) >= 0 else real
 
 
 def _do_registro() -> list[Path]:
@@ -92,6 +116,19 @@ def executavel_slicer(pasta: Path | None = None) -> Path | None:
         if p.is_file():
             return p
     return None
+
+
+def conf_slicer() -> Path:
+    """AnycubicSlicerNext.conf: guarda, entre outras coisas, os filamentos da barra lateral."""
+    if os.environ.get("CONVERSOR3MF_SLICER_CONF"):
+        return Path(os.environ["CONVERSOR3MF_SLICER_CONF"])
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    return base / "AnycubicSlicerNext" / "AnycubicSlicerNext.conf"
 
 
 def pasta_perfis() -> Path | None:
