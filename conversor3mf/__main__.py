@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from . import ace as modulo_ace
+from . import avaliacao
 from . import ilhas, purga
 from .conversor import converter, planejar
 from .idiomas import VISTAS, detectar, nomes, texto, traduzir_argparse, vista_interna
@@ -77,6 +78,11 @@ def montar_parser(idioma: str) -> argparse.ArgumentParser:
     s = comando(sub, "verificar")
     arquivo(s)
 
+    s = comando(sub, "avaliar")
+    arquivo(s)
+    opcao(s, "--sem-fatiar", action="store_true", help=t("ajuda_sem_fatiar"))
+    opcao(s, "--png", metavar=t("caminho"), help=t("ajuda_png"))
+
     s = comando(sub, "ilhas")
     arquivo(s)
     opcao(s, "--vista", type=vista, default="cima",
@@ -137,6 +143,11 @@ def main(argv: list[str] | None = None) -> int:
         _mostrar(dados)
     elif a.comando == "verificar":
         _mostrar(verificar(a.arquivo))
+    elif a.comando == "avaliar":
+        png, relatorio = avaliacao.avaliar(a.arquivo, not a.sem_fatiar)
+        destino = Path(a.png) if a.png else Path(a.arquivo).with_name(f"{Path(a.arquivo).stem}_avaliacao.png")
+        destino.write_bytes(png)
+        _mostrar({"mapa": str(destino), **relatorio})
     elif a.comando == "ilhas":
         regiao = [float(x) for x in a.regiao.split(",")] if a.regiao else None
         png, info = ilhas.mapa_de_ilhas(a.arquivo, a.objeto, a.vista, regiao)

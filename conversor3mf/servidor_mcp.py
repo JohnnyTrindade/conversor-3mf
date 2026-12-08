@@ -8,6 +8,7 @@ from pathlib import Path
 from mcp.server.mcpserver import Image, MCPServer
 
 from . import ace as modulo_ace
+from . import avaliacao
 from . import ilhas, purga
 from . import marcas as marcas_mod
 from .conversor import converter, planejar
@@ -25,6 +26,9 @@ mcp = MCPServer(
         "o original. "
         "Quando o usuário trocar carretéis, o jeito mais rápido é ele sincronizar o ACE no Anycubic Slicer "
         "Next, fechar o slicer e você chamar ler_ace_do_slicer. "
+        "Para saber se um arquivo vai imprimir bem (suporte, base, paredes, preenchimento), chame "
+        "avaliar_impressao e mostre o mapa: explique os pontos de problema e de atenção com a sugestão de "
+        "cada um, em linguagem simples, e deixe claro que é uma estimativa. "
         "Para recolorir partes de um modelo (ex.: 'folhas em verde'), use mapa_de_ilhas: ele devolve uma "
         "imagem com o número de cada região contínua de mesma cor (ilha). Olhe a imagem, escolha os números "
         "(use regiao para dar zoom se estiverem amontoados, e outra vista se a parte não aparecer de cima), "
@@ -84,6 +88,22 @@ def ler_ace_do_slicer(conf: str | None = None) -> dict:
     conf: caminho do AnycubicSlicerNext.conf, se não for o padrão.
     """
     return modulo_ace.ler_do_slicer(conf)
+
+
+@mcp.tool()
+def avaliar_impressao(arquivo: str, fatiar: bool = True) -> list[Image | str]:
+    """Avalia se o projeto vai imprimir bem, antes de mandar para a impressora.
+
+    Olha a forma da peça (balanços que pedem suporte, pontos que começam no ar, pontes longas,
+    contato com a mesa, malha com furos), as configurações (paredes, topo, fundo, preenchimento,
+    suporte, mistura de materiais) e, com fatiar=True, fatia no Anycubic Slicer Next pela linha de
+    comando para ler tempo, peso, suporte gerado e partes finas (leva de segundos a 1 minuto).
+    Devolve um mapa (vermelho = precisa de suporte, laranja = balanço arriscado, roxo = ponte
+    longa, círculo amarelo = começa no ar, verde = encosta na mesa) e o relatório com veredito e
+    pontos (problema, atencao, ok, info), cada um com uma sugestão.
+    """
+    png, relatorio = avaliacao.avaliar(arquivo, fatiar)
+    return [Image(data=png, format="png"), json.dumps(relatorio, ensure_ascii=False)]
 
 
 @mcp.tool()

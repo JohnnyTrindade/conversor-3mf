@@ -21,6 +21,7 @@ NOMES = {
     "planejar": {"pt": "planejar", "en": "plan", "es": "planificar"},
     "converter": {"pt": "converter", "en": "convert", "es": "convertir"},
     "verificar": {"pt": "verificar", "en": "verify", "es": "verificar"},
+    "avaliar": {"pt": "avaliar", "en": "evaluate", "es": "evaluar"},
     "ilhas": {"pt": "ilhas", "en": "islands", "es": "islas"},
     "repintar": {"pt": "repintar", "en": "repaint", "es": "repintar"},
     "ace": {"pt": "ace", "en": "ace", "es": "ace"},
@@ -41,6 +42,7 @@ NOMES = {
     "--objeto": {"pt": "--objeto", "en": "--object", "es": "--objeto"},
     "--regiao": {"pt": "--regiao", "en": "--region", "es": "--region"},
     "--png": {"pt": "--png", "en": "--png", "es": "--png"},
+    "--sem-fatiar": {"pt": "--sem-fatiar", "en": "--no-slice", "es": "--sin-laminar"},
     "--cor": {"pt": "--cor", "en": "--color", "es": "--color"},
     "--tipo": {"pt": "--tipo", "en": "--type", "es": "--tipo"},
     "--nome": {"pt": "--nome", "en": "--name", "es": "--nombre"},
@@ -93,6 +95,16 @@ TEXTOS = {
         "pt": "abre o arquivo no Anycubic Slicer Next e confere",
         "en": "reopen the file in Anycubic Slicer Next and check it",
         "es": "abre el archivo en Anycubic Slicer Next y lo comprueba",
+    },
+    "avaliar": {
+        "pt": "avalia se o arquivo vai imprimir bem: suporte, base, paredes, preenchimento, fatiamento",
+        "en": "check whether the file will print well: supports, base, walls, infill, slicing",
+        "es": "evalúa si el archivo imprimirá bien: soportes, base, paredes, relleno, laminado",
+    },
+    "ajuda_sem_fatiar": {
+        "pt": "não fatia no slicer (mais rápido; sem tempo, peso nem o que o slicer gera)",
+        "en": "do not slice (faster; no time, weight or slicer output)",
+        "es": "no lamina en el slicer (más rápido; sin tiempo, peso ni lo que genera el slicer)",
     },
     "ilhas": {
         "pt": "desenha o objeto com o número de cada região de mesma cor",
