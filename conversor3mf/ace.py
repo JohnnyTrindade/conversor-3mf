@@ -106,19 +106,27 @@ class Ace:
         }
 
 
+_FORA_DO_FILAMENTO = {"name", "inherits", "from", "type", "setting_id", "instantiation", "version",
+                      "compatible_printers", "compatible_printers_condition", "is_custom_defined",
+                      "filament_id"}
+
+
+def chaves_de_filamento_base() -> list[str]:
+    """As chaves de filamento que não dependem do slicer instalado (também usadas pela versão web)."""
+    chaves = {"filament_colour", "filament_colour_info", "filament_settings_id", "default_filament_colour"}
+    return sorted((chaves | CHAVES_DE_FILAMENTO) - _FORA_DO_FILAMENTO)
+
+
 def _chaves_de_filamento() -> set[str]:
     """Todas as chaves que aparecem em perfis de filamento do slicer."""
-    chaves = {"filament_colour", "filament_colour_info", "filament_settings_id", "default_filament_colour"}
-    chaves |= CHAVES_DE_FILAMENTO
+    chaves = set(chaves_de_filamento_base())
     perfis = pasta_perfis()
     for arquivo in (perfis / "filament").glob("*.json") if perfis else []:
         try:
             chaves |= set(json.loads(arquivo.read_text(encoding="utf8")))
         except (OSError, ValueError):
             continue
-    return chaves - {"name", "inherits", "from", "type", "setting_id", "instantiation", "version",
-                     "compatible_printers", "compatible_printers_condition", "is_custom_defined",
-                     "filament_id"}
+    return chaves - _FORA_DO_FILAMENTO
 
 
 def perfil_de_processo(nome: str) -> dict | None:

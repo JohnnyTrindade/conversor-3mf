@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>conversor3mf: 3MF da MakerWorld nas cores do seu ACE</title>
+<style>
+  :root {
+    --fundo: #f4f1ea; --papel: #fffdf8; --tinta: #1d1b17; --suave: #6b665c; --linha: #e2ddd1;
+    --destaque: #ff5a1f; --destaque-escuro: #d9440f; --bom: #1f8a4c; --medio: #b7791f; --ruim: #c0392b;
+    --raio: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fundo: #15140f; --papel: #1f1d17; --tinta: #f3efe6; --suave: #a59f92; --linha: #34312a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--tinta); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .logo { width: 46px; height: 46px; border-radius: 12px; background: var(--tinta); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 8px; }
+  .logo i { border-radius: 4px; }
+  h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+  .sub { color: var(--suave); margin: 0 0 24px; }
+  .selo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--bom); background: color-mix(in srgb, var(--bom) 12%, transparent); padding: 4px 10px; border-radius: 99px; margin-bottom: 24px; }
+  section { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 22px; margin-bottom: 18px; }
+  h2 { font-size: 18px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--destaque); color: #fff; font-size: 14px; display: grid; place-items: center; flex: none; }
+  .ok .num { background: var(--bom); }
+  .dica { color: var(--suave); font-size: 14px; margin: 0 0 14px; }
+  ol.passos { margin: 8px 0 16px; padding-left: 20px; color: var(--suave); font-size: 14px; }
+  .soltar { display: block; border: 2px dashed var(--linha); border-radius: 12px; padding: 28px; text-align: center; cursor: pointer; transition: .15s; color: var(--suave); }
+  .soltar:hover, .soltar.sobre { border-color: var(--destaque); color: var(--tinta); background: color-mix(in srgb, var(--destaque) 6%, transparent); }
+  .soltar strong { color: var(--tinta); }
+  input[type=file] { display: none; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .slot { border: 1px solid var(--linha); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; }
+  .slot input[type=color] { width: 44px; height: 44px; border: none; padding: 0; background: none; cursor: pointer; flex: none; }
+  .slot input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .slot input[type=color]::-webkit-color-swatch { border-radius: 10px; border: 1px solid var(--linha); }
+  .slot b { display: block; font-size: 14px; }
+  .slot select { font: inherit; font-size: 13px; padding: 2px 4px; border-radius: 6px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); }
+  .linha-acoes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--suave); }
+  .linha-acoes select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); padding: 8px 14px; }
+  button.principal { background: var(--destaque); border-color: var(--destaque); color: #fff; font-weight: 600; padding: 14px 22px; font-size: 17px; width: 100%; }
+  button.principal:hover { background: var(--destaque-escuro); }
+  button.principal:disabled { opacity: .5; cursor: wait; }
+  button.link { border: none; background: none; color: var(--suave); text-decoration: underline; padding: 0; font-size: 14px; }
+  .arquivo { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--suave); margin-bottom: 14px; }
+  .arquivo strong { color: var(--tinta); font-size: 16px; word-break: break-all; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--suave); font-weight: 500; font-size: 13px; padding: 6px 4px; border-bottom: 1px solid var(--linha); }
+  td { padding: 10px 4px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+  .cor { display: inline-block; width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.15); vertical-align: middle; margin-right: 8px; }
+  .escolha { display: flex; gap: 6px; flex-wrap: wrap; }
+  .escolha button { padding: 4px 8px 4px 4px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 8px; }
+  .escolha button .cor { width: 18px; height: 18px; margin: 0; }
+  .escolha button.ativo { border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); font-weight: 600; }
+  .q { font-size: 12px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .q.boa { color: var(--bom); background: color-mix(in srgb, var(--bom) 12%, transparent); }
+  .q.aproximada { color: var(--medio); background: color-mix(in srgb, var(--medio) 14%, transparent); }
+  .q.ruim { color: var(--ruim); background: color-mix(in srgb, var(--ruim) 12%, transparent); }
+  .avisos { margin: 16px 0 0; padding: 0; list-style: none; }
+  .avisos li { font-size: 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--medio) 10%, transparent); margin-bottom: 8px; }
+  .erro { color: var(--ruim); background: color-mix(in srgb, var(--ruim) 10%, transparent); padding: 12px; border-radius: 10px; font-size: 14px; }
+  .feito { text-align: center; padding: 8px 0 0; font-size: 14px; color: var(--suave); }
+  details { margin-top: 10px; font-size: 14px; color: var(--suave); }
+  .oculto { display: none !important; }
+  footer { text-align: center; color: var(--suave); font-size: 12px; margin-top: 30px; line-height: 1.8; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo" aria-hidden="true"><i style="background:#ff5a1f"></i><i style="background:#f3efe6"></i><i style="background:#2bb673"></i><i style="background:#3d7bff"></i></div>
+    <h1>conversor3mf</h1>
+  </header>
+  <p class="sub">Abra modelos multicolor da MakerWorld (Bambu Lab) na sua Kobra X com cada cor já no slot certo do ACE. Grátis e de código aberto.</p>
+  <div class="selo">🔒 Tudo roda no seu navegador. Seus arquivos não saem do seu computador.</div>
+
+  <!-- PASSO 1 -->
+  <section id="passo-ace">
+    <h2><span class="num">1</span> Seu ACE</h2>
+    <div id="sem-molde">
+      <p class="dica">Só na primeira vez. O conversor copia as configurações da sua impressora de um projeto salvo por você.</p>
+      <ol class="passos">
+        <li>Abra o <b>Anycubic Slicer Next</b> com a Kobra X selecionada e o perfil de fábrica.</li>
+        <li>Sincronize o ACE (os carretéis aparecem na lista de filamentos).</li>
+        <li>Coloque qualquer peça na mesa e use <b>Arquivo › Salvar projeto</b>.</li>
+        <li>Solte esse arquivo .3mf aqui.</li>
+      </ol>
+      <label class="soltar" id="soltar-molde"><input type="file" accept=".3mf" id="arquivo-molde">
+        <strong>Solte o projeto salvo no Anycubic Slicer Next</strong><br>ou clique para escolher</label>
+    </div>
+    <div id="com-molde" class="oculto">
+      <p class="dica">Clique na cor de um slot se você trocou o carretel.</p>
+      <div class="slots" id="slots"></div>
+      <div class="linha-acoes">
+        <label>Purga:
+          <select id="nivel">
+            <option value="economia">economia (−15%)</option>
+            <option value="normal" selected>normal</option>
+            <option value="caprichado">caprichada (+25%)</option>
+          </select>
+        </label>
+        <span style="flex:1"></span>
+        <button class="link" id="trocar-molde">usar outro projeto como molde</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASSO 2 -->
+  <section id="passo-modelo">
+    <h2><span class="num">2</span> O modelo</h2>
+    <p class="dica">O projeto .3mf baixado da MakerWorld (ou salvo no Bambu Studio / OrcaSlicer).</p>
+    <label class="soltar" id="soltar-modelo"><input type="file" accept=".3mf" id="arquivo-modelo">
+      <strong>Solte o 3MF do modelo</strong><br>ou clique para escolher</label>
+    <div id="resultado" class="oculto">
+      <div class="arquivo"><strong id="nome-modelo"></strong><span id="info-modelo"></span></div>
+      <table>
+        <thead><tr><th>Cor no modelo</th><th>Sai no slot</th><th></th></tr></thead>
+        <tbody id="tabela"></tbody>
+      </table>
+      <details id="sem-uso" class="oculto"><summary></summary><p></p></details>
+      <ul class="avisos" id="avisos"></ul>
+    </div>
+    <div id="erro-modelo" class="erro oculto"></div>
+  </section>
+
+  <!-- PASSO 3 -->
+  <section id="passo-converter">
+    <h2><span class="num">3</span> Converter</h2>
+    <button class="principal" id="converter" disabled>Converter e baixar</button>
+    <p class="feito oculto" id="feito"></p>
+  </section>
+
+  <footer>conversor3mf · gratuito e de código aberto (MIT) · <a href="https://github.com/JohnnyTrindade/conversor-3mf">código no GitHub</a> · <a href="https://github.com/JohnnyTrindade/conversor-3mf/issues">relatar um problema</a><br>Ferramenta independente, sem ligação com a Anycubic ou a Bambu Lab.</footer>
+</main>
+
+<script>/*NUCLEO*/</script>
+<script>
+"use strict";
+const S = window.Conversor3mf;
+const CHAVES_FILAMENTO = /*CHAVES*/[];
+const $ = (id) => document.getElementById(id);
+const GUARDA = "conversor3mf.ace.v1";
+let ace = null, projeto = null, manual = {};
+
+function salvarAce() {
+  localStorage.setItem(GUARDA, JSON.stringify({ molde: ace.molde, slots: ace.slots, origem: ace.origem, purga: ace.purga }));
+}
+function carregarAce() {
+  try { const d = JSON.parse(localStorage.getItem(GUARDA)); if (d && d.molde && d.slots) return d; } catch (e) {}
+  return null;
+}
+function lerArquivo(arquivo) { return arquivo.arrayBuffer().then((b) => new Uint8Array(b)); }
+
+function ligarSoltar(rotulo, entrada, aoReceber) {
+  entrada.addEventListener("change", () => entrada.files[0] && aoReceber(entrada.files[0]));
+  ["dragenter", "dragover"].forEach((ev) => rotulo.addEventListener(ev, (e) => { e.preventDefault(); rotulo.classList.add("sobre"); }));
+  ["dragleave", "drop"].forEach((ev) => rotulo.addEventListener(ev, () => rotulo.classList.remove("sobre")));
+  rotulo.addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) aoReceber(f); });
+}
+
+// ---------- passo 1
+function mostrarAce() {
+  $("sem-molde").classList.toggle("oculto", !!ace);
+  $("com-molde").classList.toggle("oculto", !ace);
+  $("passo-ace").classList.toggle("ok", !!ace);
+  if (!ace) return;
+  const tipos = [...new Set(ace.molde.filament_type)];
+  $("slots").innerHTML = "";
+  for (const s of ace.slots) {
+    const el = document.createElement("div");
+    el.className = "slot";
+    el.innerHTML = `<input type="color" value="${s.cor.toLowerCase()}" aria-label="cor do slot ${s.slot}">
+      <div><b>Slot ${s.slot} · ${s.nome}</b>
+      <select aria-label="material do slot ${s.slot}">${tipos.map((t) => `<option ${t === s.tipo ? "selected" : ""}>${t}</option>`).join("")}</select></div>`;
+    const [cor, tipo] = [el.querySelector("input"), el.querySelector("select")];
+    cor.addEventListener("input", () => { s.cor = S.normalizar(cor.value); s.nome = S.nomeDaCor(s.cor); el.querySelector("b").textContent = `Slot ${s.slot} · ${s.nome}`; });
+    cor.addEventListener("change", () => { salvarAce(); replanejar(); });
+    tipo.addEventListener("change", () => { s.tipo = tipo.value; salvarAce(); replanejar(); });
+    $("slots").appendChild(el);
+  }
+  const nivel = Object.entries(S.NIVEIS).find(([, v]) => v === ace.purga.geral);
+  $("nivel").value = nivel ? nivel[0] : "normal";
+}
+async function receberMolde(arquivo) {
+  try {
+    ace = await S.lerMolde(await lerArquivo(arquivo), arquivo.name);
+    salvarAce();
+    mostrarAce();
+    replanejar();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+$("nivel").addEventListener("change", () => { ace.purga.geral = S.NIVEIS[$("nivel").value]; salvarAce(); });
+$("trocar-molde").addEventListener("click", () => { localStorage.removeItem(GUARDA); ace = null; mostrarAce(); replanejar(); });
+ligarSoltar($("soltar-molde"), $("arquivo-molde"), receberMolde);
+
+// ---------- passo 2
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const QUALIDADE = { boa: "cor certa", aproximada: "parecida", ruim: "cor diferente" };
+
+function replanejar() {
+  $("erro-modelo").classList.add("oculto");
+  $("feito").classList.add("oculto");
+  if (!projeto) { $("resultado").classList.add("oculto"); $("converter").disabled = true; return; }
+  $("resultado").classList.remove("oculto");
+  $("soltar-modelo").innerHTML = `<input type="file" accept=".3mf" id="arquivo-modelo"><strong>Trocar de modelo</strong>`;
+  ligarSoltar($("soltar-modelo"), $("arquivo-modelo"), receberModelo);
+  $("nome-modelo").textContent = projeto.nomeArquivo;
+  $("info-modelo").textContent = `feito para ${projeto.impressora} · ${projeto.placas.size || 1} placa${projeto.placas.size > 1 ? "s" : ""}`;
+  if (!ace) {
+    $("tabela").innerHTML = `<tr><td colspan="3">Faça o passo 1 para ver em qual slot cada cor vai sair.</td></tr>`;
+    $("avisos").innerHTML = ""; $("converter").disabled = true; return;
+  }
+  let plano;
+  try { plano = S.planejar(projeto, ace, manual); } catch (e) { mostrarErro(e); return; }
+  const usadas = plano.associacoes.filter((a) => a.usado);
+  const semUso = plano.associacoes.filter((a) => !a.usado);
+  $("tabela").innerHTML = "";
+  for (const a of usadas) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><span class="cor" style="background:${a.cor}"></span>${esc(a.nome_da_cor)} <small style="color:var(--suave)">${esc(a.tipo)}</small></td>
+      <td><div class="escolha">${ace.slots.map((s) => `<button data-slot="${s.slot}" class="${s.slot === a.slot ? "ativo" : ""}" title="${esc(s.nome)} ${esc(s.tipo)}"><span class="cor" style="background:${s.cor}"></span>${s.slot}</button>`).join("")}</div></td>
+      <td><span class="q ${a.qualidade}">${a.escolhido_por === "manual" ? "sua escolha" : QUALIDADE[a.qualidade]}</span></td>`;
+    tr.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { manual[a.filamento] = +b.dataset.slot; replanejar(); }));
+    $("tabela").appendChild(tr);
+  }
+  if (!usadas.length) $("tabela").innerHTML = `<tr><td colspan="3">Nenhuma cor em uso foi encontrada neste projeto.</td></tr>`;
+  $("sem-uso").classList.toggle("oculto", !semUso.length);
+  if (semUso.length) {
+    $("sem-uso").querySelector("summary").textContent = `${semUso.length} cor${semUso.length > 1 ? "es" : ""} da lista do modelo não ${semUso.length > 1 ? "são usadas" : "é usada"}`;
+    $("sem-uso").querySelector("p").innerHTML = semUso.map((a) => `<span class="cor" style="background:${a.cor}"></span>${esc(a.nome_da_cor)}`).join(" ");
+  }
+  const avisos = [...plano.avisos];
+  if (Object.keys(manual).length) avisos.push("Você escolheu slots à mão. Clique em “refazer automático” para voltar à escolha automática.");
+  $("avisos").innerHTML = avisos.map((t) => `<li>${esc(t)}</li>`).join("");
+  if (Object.keys(manual).length) {
+    const li = document.createElement("li");
+    const b = document.createElement("button"); b.textContent = "refazer automático";
+    b.addEventListener("click", () => { manual = {}; replanejar(); });
+    li.appendChild(b); $("avisos").appendChild(li);
+  }
+  $("converter").disabled = false;
+}
+function mostrarErro(e) {
+  $("erro-modelo").textContent = e.message || String(e);
+  $("erro-modelo").classList.remove("oculto");
+  $("resultado").classList.add("oculto");
+  $("converter").disabled = true;
+}
+async function receberModelo(arquivo) {
+  manual = {};
+  try {
+    projeto = await S.lerProjeto(await lerArquivo(arquivo), arquivo.name);
+    replanejar();
+  } catch (e) { projeto = null; mostrarErro(e); }
+}
+ligarSoltar($("soltar-modelo"), $("arquivo-modelo"), receberModelo);
+
+// ---------- passo 3
+$("converter").addEventListener("click", async () => {
+  const botao = $("converter");
+  botao.disabled = true; botao.textContent = "Convertendo…";
+  try {
+    const r = await S.converter(projeto, ace, CHAVES_FILAMENTO, manual);
+    const url = URL.createObjectURL(new Blob([r.bytes], { type: "model/3mf" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: r.nome });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    $("feito").innerHTML = `Pronto: <b>${esc(r.nome)}</b> foi baixado. Abra no Anycubic Slicer Next, fatie e imprima.`;
+    $("feito").classList.remove("oculto");
+  } catch (e) { alert("Não consegui converter: " + (e.message || e)); }
+  botao.disabled = false; botao.textContent = "Converter e baixar";
+});
+
+// ---------- início
+const guardado = carregarAce();
+if (guardado) ace = guardado;
+mostrarAce();
+</script>
+</body>
+</html>

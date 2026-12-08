@@ -5,6 +5,11 @@
 **Imprima modelos multicoloridos do MakerWorld na Anycubic Kobra X sem recolorir nada.**
 [English](README.md) · [Español](README.es.md)
 
+> [!TIP]
+> **Sem instalar nada:** [use no navegador](https://johnnytrindade.github.io/conversor-3mf/). Seus arquivos não saem do seu computador.
+> A versão web faz a conversão de cores para a Kobra X; as outras impressoras, o OrcaSlicer, a
+> avaliação e as ferramentas para o Claude precisam da versão em Python abaixo.
+
 > [!WARNING]
 > **Outras Anycubic com ACE são experimentais** (Kobra 3, Kobra 3 Max, Kobra S1, S1 Max, Kobra 4).
 > A conversão foi conferida e fatiada no Anycubic Slicer Next, mas ainda não foi impressa nelas.
@@ -378,6 +383,11 @@ python -m venv .venv
 Os testes usam 3MFs sintéticos montados em `tests/fixtures.py` e não precisam do slicer.
 `ferramentas/testar_na_interface.ps1` abre um arquivo na interface do slicer, tira uma
 captura de tela e fecha o programa.
+
+A versão web fica em `web/`: `src/nucleo.js` é um porte da conversão para JavaScript e
+`python web/build.py` monta um `web/dist/index.html` único. `tests/test_web.py` passa os mesmos
+projetos pelas duas versões no Node e falha se os arquivos saírem diferentes. O GitHub Pages
+publica a página a cada envio na `main` que mexa em `web/`.
 
 ## Licença
 
