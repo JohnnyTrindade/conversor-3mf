@@ -92,9 +92,9 @@ TEXTOS = {
         "es": "guarda el 3MF convertido (<nombre>_KobraX.3mf)",
     },
     "verificar": {
-        "pt": "abre o arquivo no Anycubic Slicer Next e confere",
-        "en": "reopen the file in Anycubic Slicer Next and check it",
-        "es": "abre el archivo en Anycubic Slicer Next y lo comprueba",
+        "pt": "abre o arquivo no slicer (Anycubic Slicer Next ou OrcaSlicer) e confere",
+        "en": "reopen the file in the slicer (Anycubic Slicer Next or OrcaSlicer) and check it",
+        "es": "abre el archivo en el slicer (Anycubic Slicer Next u OrcaSlicer) y lo comprueba",
     },
     "avaliar": {
         "pt": "avalia se o arquivo vai imprimir bem: suporte, base, paredes, preenchimento, fatiamento",
@@ -133,9 +133,9 @@ TEXTOS = {
         "es": "cambia el color, tipo o nombre de una ranura",
     },
     "ler": {
-        "pt": "copia os slots da barra lateral do Anycubic Slicer Next (sincronize o ACE e feche o slicer antes)",
-        "en": "copy the slots from the Anycubic Slicer Next sidebar (sync the ACE and close the slicer first)",
-        "es": "copia las ranuras de la barra lateral de Anycubic Slicer Next (sincroniza el ACE y cierra el slicer antes)",
+        "pt": "copia os slots da barra lateral do Anycubic Slicer Next ou do OrcaSlicer (sincronize o ACE e feche o slicer antes)",
+        "en": "copy the slots from the Anycubic Slicer Next or OrcaSlicer sidebar (sync the ACE and close the slicer first)",
+        "es": "copia las ranuras de la barra lateral de Anycubic Slicer Next u OrcaSlicer (sincroniza el ACE y cierra el slicer antes)",
     },
     "ajuda_conf": {
         "pt": "arquivo AnycubicSlicerNext.conf (padrão: o do usuário)",
@@ -163,9 +163,9 @@ TEXTOS = {
         "es": "factor general: economía, normal, esmerado o un número",
     },
     "aprender": {
-        "pt": "aprende a purga de projetos salvos pelo Anycubic Slicer Next",
-        "en": "learn purge values from projects saved by Anycubic Slicer Next",
-        "es": "aprende la purga de proyectos guardados por Anycubic Slicer Next",
+        "pt": "aprende a purga de projetos salvos pelo Anycubic Slicer Next ou OrcaSlicer",
+        "en": "learn purge values from projects saved by Anycubic Slicer Next or OrcaSlicer",
+        "es": "aprende la purga de proyectos guardados por Anycubic Slicer Next u OrcaSlicer",
     },
     "aplicar": {
         "pt": "grava uma cópia do projeto com a purga recalculada",
@@ -207,9 +207,9 @@ TEXTOS = {
         "es": "archivo .3mf",
     },
     "ajuda_projeto": {
-        "pt": "projeto .3mf salvo no Anycubic Slicer Next",
-        "en": ".3mf project saved in Anycubic Slicer Next",
-        "es": "proyecto .3mf guardado en Anycubic Slicer Next",
+        "pt": "projeto .3mf salvo no Anycubic Slicer Next ou no OrcaSlicer",
+        "en": ".3mf project saved in Anycubic Slicer Next or OrcaSlicer",
+        "es": "proyecto .3mf guardado en Anycubic Slicer Next u OrcaSlicer",
     },
     "ajuda_numero": {"pt": "número do slot", "en": "slot number", "es": "número de ranura"},
     "ajuda_mudancas": {

@@ -4,7 +4,7 @@ Três fontes, cada uma com o que sabe fazer melhor:
 - geometria (a malha do 3MF, já na posição da mesa): balanços que pedem suporte, tetos e
   pontes, pontos que começam no ar, contato com a mesa, risco de tombar, malha aberta;
 - configurações do projeto: paredes, topo, fundo, preenchimento, suporte, brim;
-- fatiamento pelo Anycubic Slicer Next (linha de comando): tempo, peso, e quanto de cada
+- fatiamento pelo Anycubic Slicer Next ou pelo OrcaSlicer (linha de comando): tempo, peso, e quanto de cada
   tipo de extrusão (ponte, parede em balanço, suporte, preenchimento de vãos) vai em cada altura.
 
 O resultado aponta riscos com o motivo; não garante que a impressão sai perfeita.
@@ -505,6 +505,13 @@ def ler_gcode(caminho: Path) -> dict:
                     z = float(linha[3:])
                 elif linha.startswith(";LAYER_CHANGE"):
                     camada += 1
+                elif linha.startswith("; model printing time:"):
+                    # cabeçalho das impressoras Bambu: "; model printing time: 1h 36m; total estimated time: 1h 42m"
+                    achado = re.search(r"total estimated time: ([^;\n]+)", linha)
+                    if achado:
+                        resumo.setdefault("estimated printing time (normal mode)", achado.group(1).strip())
+                elif linha.startswith("; total layer number:"):
+                    resumo.setdefault("total layers count", linha.split(":", 1)[1].strip())
                 elif linha.startswith("; ") and " = " in linha:
                     chave, _, valor = linha[2:].partition(" = ")
                     if chave.startswith(("estimated printing time", "total filament used", "filament used",
@@ -523,7 +530,8 @@ def ler_gcode(caminho: Path) -> dict:
                             camadas_por_tipo[tipo].add(camada)
                             alturas[tipo].append(z)
     total = sum(extrusao.values()) or 1.0
-    gramas = _numero(resumo.get("total filament used [g]"), 0)
+    gramas = _numero(resumo.get("total filament used [g]"), 0) or round(
+        sum(_numero(g, 0) for g in str(resumo.get("filament used [g]", "")).split(",")), 2)
     tipos = {
         t: {"porcentagem": round(100 * e / total, 1),
             "gramas": round(gramas * e / total, 1),
@@ -545,26 +553,46 @@ RUIDO_SLICER = ("calc_exclude_triangles", "is not there, create it")
 
 
 def fatiar(arquivo: Path, placas: int, cfg: dict, tempo_limite: int = 600) -> dict:
-    executavel = config.executavel_slicer()
-    if executavel is None:
-        return {"fatiado": False, "motivo": "não achei o Anycubic Slicer Next"}
+    """Fatia pela linha de comando: projetos do Anycubic Slicer Next nele; do Orca e da Bambu no OrcaSlicer."""
+    origem = config.slicer_do_arquivo(arquivo)
     impressora = _texto(cfg.get("printer_model"), "")
-    if impressora and not impressora.startswith("Anycubic"):
+    if origem == config.BAMBU and impressora.startswith("Anycubic"):
+        origem = config.ANYCUBIC
+    escolha = config.executavel_para(origem)
+    if escolha is None:
+        if origem == config.ANYCUBIC:
+            return {"fatiado": False, "motivo": "não achei o Anycubic Slicer Next"}
         return {"fatiado": False,
-                "motivo": f"o arquivo ainda está configurado para {impressora}; converta para a sua Anycubic e "
-                          "avalie o convertido para ter tempo, peso e o que o slicer gera"}
+                "motivo": f"o arquivo é de {impressora or 'outra impressora'}; instale o OrcaSlicer para ter tempo, "
+                          "peso e o que o slicer gera (ou converta para a sua impressora e avalie o convertido)"}
+    tipo, executavel = escolha
+    placa = "0"
+    observacao = None
     if placas > 1:
-        return {"fatiado": False,
-                "motivo": "a linha de comando do slicer trava em projetos com várias placas; "
-                          "a avaliação usa só a geometria e as configurações"}
+        if tipo == config.ANYCUBIC:
+            return {"fatiado": False,
+                    "motivo": "a linha de comando do Anycubic Slicer Next trava em projetos com várias placas; "
+                              "a avaliação usa só a geometria e as configurações"}
+        placa, observacao = "1", f"o projeto tem {placas} placas; tempo e peso são só da placa 1"
     with tempfile.TemporaryDirectory() as pasta:
         entrada = _copia_sem_nome_de_placa(arquivo, Path(pasta) / "entrada.3mf")
         saida = Path(pasta) / "saida"
-        try:
-            processo = subprocess.run([str(executavel), "--slice", "0", "--outputdir", str(saida), str(entrada)],
-                                      capture_output=True, text=True, timeout=tempo_limite, cwd=pasta)
-        except subprocess.TimeoutExpired:
-            return {"fatiado": False, "motivo": f"o slicer passou de {tempo_limite} s fatiando"}
+        ajustados: list[str] = []
+        for _ in range(6):
+            try:
+                processo = subprocess.run([str(executavel), "--slice", placa, "--outputdir", str(saida), str(entrada)],
+                                          capture_output=True, text=True, errors="replace", timeout=tempo_limite,
+                                          cwd=pasta)
+            except subprocess.TimeoutExpired:
+                return {"fatiado": False, "motivo": f"o slicer passou de {tempo_limite} s fatiando"}
+            # o OrcaSlicer recusa valores fora da faixa que o Bambu Studio aceita (ex.: -1 = automático);
+            # ajusta numa cópia e tenta de novo
+            fora = re.findall(r"^(\w+): (.*?) not in range \[([-\d.e+]+), ([-\d.e+]+)\]",
+                              processo.stdout + processo.stderr, re.M)
+            if tipo != config.ORCA or not fora or any(saida.glob("*.gcode")):
+                break
+            entrada = _limitar_valores(entrada, fora, Path(pasta) / f"ajustado_{len(ajustados)}.3mf")
+            ajustados += [c for c, *_ in fora]
         mensagens = [l.split("]")[-1].strip() for l in (processo.stdout + processo.stderr).splitlines()
                      if ("[error]" in l or "[warning]" in l.lower()) and not any(r in l for r in RUIDO_SLICER)]
         gcodes = sorted(saida.glob("*.gcode"))
@@ -574,7 +602,37 @@ def fatiar(arquivo: Path, placas: int, cfg: dict, tempo_limite: int = 600) -> di
                         "motivo": "o slicer recusa fatiar materiais com temperaturas incompatíveis pela linha "
                                   "de comando; a avaliação usa só a geometria e as configurações"}
             return {"fatiado": False, "motivo": "o slicer não gerou o G-code", "mensagens_do_slicer": mensagens[-8:]}
-        return {"fatiado": True, **ler_gcode(gcodes[0]), "mensagens_do_slicer": mensagens[-8:]}
+        resultado = {"fatiado": True, "slicer": config.NOMES_SLICER[tipo], **ler_gcode(gcodes[0]),
+                     "mensagens_do_slicer": mensagens[-8:]}
+        if observacao:
+            resultado["observacao"] = observacao
+        if ajustados:
+            resultado["ajustes_para_fatiar"] = (f"o OrcaSlicer não aceita {', '.join(sorted(set(ajustados)))} como "
+                                                "estava no arquivo; para fatiar, usei o valor mais próximo aceito")
+        return resultado
+
+
+def _limitar_valores(arquivo: Path, fora: list[tuple[str, str, str, str]], destino: Path) -> Path:
+    """Cópia do 3MF com os valores recusados pelo slicer trazidos para dentro da faixa aceita."""
+    with zipfile.ZipFile(arquivo) as z:
+        cfg = json.loads(z.read("Metadata/project_settings.config"))
+
+        def limitar(valor, minimo: float, maximo: float):
+            try:
+                return f"{min(max(float(valor), minimo), maximo):g}"
+            except (TypeError, ValueError):
+                return valor
+
+        for chave, _, minimo, maximo in fora:
+            if chave in cfg:
+                v = cfg[chave]
+                cfg[chave] = [limitar(x, float(minimo), float(maximo)) for x in v] if isinstance(v, list) \
+                    else limitar(v, float(minimo), float(maximo))
+        with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as saida:
+            for nome in z.namelist():
+                dados = json.dumps(cfg).encode() if nome == "Metadata/project_settings.config" else z.read(nome)
+                saida.writestr(nome, dados)
+    return destino
 
 
 # ---------------------------------------------------------------- regras

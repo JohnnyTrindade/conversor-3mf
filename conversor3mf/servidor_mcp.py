@@ -20,13 +20,15 @@ mcp = MCPServer(
     instructions=(
         "Converte projetos 3MF feitos para impressoras Bambu Lab (MakerWorld) para a Anycubic Kobra X "
         "(ou outra Anycubic com ACE: Kobra 3, S1, 4, conforme o molde; nelas é experimental, então avise "
-        "o usuário para conferir no slicer antes de imprimir) com ACE, colocando cada cor do modelo no slot do ACE onde aquele carretel está. "
+        "o usuário para conferir no slicer antes de imprimir) com ACE, ou para qualquer impressora do "
+        "OrcaSlicer (experimental: molde salvo no OrcaSlicer), colocando cada cor do modelo no slot do ACE onde aquele carretel está. "
         "Fluxo: ver_ace para saber os carretéis carregados; planejar_conversao para mostrar ao usuário "
         "em qual slot cada cor vai sair; se alguma cor ficar 'ruim', pergunte se ele quer trocar o carretel "
         "(alterar_slot) ou forçar outro slot (mapa); só então converter_3mf. Converter nunca sobrescreve "
         "o original. "
         "Quando o usuário trocar carretéis, o jeito mais rápido é ele sincronizar o ACE no Anycubic Slicer "
-        "Next, fechar o slicer e você chamar ler_ace_do_slicer. "
+        "Next (ou acertar os filamentos no OrcaSlicer, se o molde for de lá), fechar o slicer e você "
+        "chamar ler_ace_do_slicer. "
         "Para saber se um arquivo vai imprimir bem (suporte, base, paredes, preenchimento), chame "
         "avaliar_impressao e mostre o mapa: explique os pontos de problema e de atenção com a sugestão de "
         "cada um, em linguagem simples, e deixe claro que é uma estimativa. "
@@ -44,7 +46,7 @@ mcp = MCPServer(
         "Se ele quiser economizar filamento, use nivel_purga('economia') ou ajuste pares com 'menos'. "
         "A conversão já usa a calibração salva. "
         "Na primeira vez, se ver_ace disser que não há molde, peça ao usuário para sincronizar o ACE no "
-        "Anycubic Slicer Next, salvar um projeto e informar o caminho para definir_molde_ace. "
+        "Anycubic Slicer Next (ou escolher a impressora e os filamentos no OrcaSlicer), salvar um projeto e informar o caminho para definir_molde_ace. "
         "Responda no idioma do usuário."
     ),
 )
@@ -62,7 +64,7 @@ def ver_ace() -> dict:
 
 @mcp.tool()
 def definir_molde_ace(projeto_3mf: str) -> dict:
-    """Usa um projeto salvo pelo Anycubic Slicer Next, com o ACE sincronizado, como molde.
+    """Usa um projeto salvo pelo Anycubic Slicer Next (ACE sincronizado) ou pelo OrcaSlicer como molde.
 
     Isso define impressora, perfis de filamento e a ordem real dos carretéis. Use quando o
     usuário trocar o tipo de material de algum slot ou na primeira configuração.
@@ -81,12 +83,12 @@ def alterar_slot_ace(slot: int, cor: str | None = None, tipo: str | None = None,
 
 @mcp.tool()
 def ler_ace_do_slicer(conf: str | None = None) -> dict:
-    """Atualiza os slots do ACE copiando a barra lateral do Anycubic Slicer Next.
+    """Atualiza os slots copiando a barra lateral do slicer do molde (Anycubic Slicer Next ou OrcaSlicer).
 
     O usuário sincroniza o ACE no slicer e fecha o programa (é ao fechar que a lista é gravada).
     Só cor e tipo mudam; se aparecer um material que o molde não tem, peça um projeto salvo
     para definir_molde_ace. Mostre 'mudancas' e 'slicer_salvou_em' ao usuário.
-    conf: caminho do AnycubicSlicerNext.conf, se não for o padrão.
+    conf: caminho do AnycubicSlicerNext.conf (ou OrcaSlicer.conf), se não for o padrão.
     """
     return modulo_ace.ler_do_slicer(conf)
 
@@ -97,8 +99,8 @@ def avaliar_impressao(arquivo: str, fatiar: bool = True) -> list[Image | str]:
 
     Olha a forma da peça (balanços que pedem suporte, pontos que começam no ar, pontes longas,
     contato com a mesa, malha com furos), as configurações (paredes, topo, fundo, preenchimento,
-    suporte, mistura de materiais) e, com fatiar=True, fatia no Anycubic Slicer Next pela linha de
-    comando para ler tempo, peso, suporte gerado e partes finas (leva de segundos a 1 minuto).
+    suporte, mistura de materiais) e, com fatiar=True, fatia no Anycubic Slicer Next (ou no OrcaSlicer, para
+    moldes do Orca e originais da Bambu) pela linha de comando para ler tempo, peso, suporte gerado e partes finas (leva de segundos a 1 minuto).
     Devolve um mapa (vermelho = precisa de suporte, laranja = balanço arriscado, roxo = ponte
     longa, círculo amarelo = começa no ar, verde = encosta na mesa) e o relatório com veredito e
     pontos (problema, atencao, ok, info), cada um com uma sugestão.

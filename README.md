@@ -10,6 +10,10 @@
 > Kobra 4). Conversion was checked and sliced in Anycubic Slicer Next, but has not been printed on
 > them yet. Check the file in the slicer before printing. Only the Kobra X is confirmed with real
 > prints. Printed on one of them? Please [tell us in an issue](https://github.com/JohnnyTrindade/conversor-3mf/issues).
+>
+> **OrcaSlicer support is experimental too** (any printer OrcaSlicer knows: Creality K1/K2,
+> Prusa, Bambu Lab, Qidi…). Conversion and slicing were checked with OrcaSlicer 2.5.3 and a
+> Creality K2 Plus project, without real prints. Check the file in OrcaSlicer before printing.
 
 Most multicolor 3MF files on MakerWorld are made for Bambu Lab printers. When you open
 one in Anycubic Slicer Next, the colors come in the file's filament order, not the order
@@ -56,6 +60,8 @@ it for you.
 - Windows with **Anycubic Slicer Next** installed. It is detected automatically; if not,
   set `CONVERSOR3MF_SLICER` to its folder.
 - **Python 3.10+**.
+- **Or OrcaSlicer (experimental)** for printers of other brands. Installed or portable; for the
+  portable version set `CONVERSOR3MF_ORCA` to its folder.
 - An Anycubic **Kobra X** with ACE. **Experimental:** other Anycubic printers with ACE (Kobra 3,
   Kobra 3 Max, Kobra S1, S1 Max, Kobra 4) use the same scheme. Just save the template with your
   printer. On the Kobra S1 and Kobra 3, conversion was checked and sliced in the slicer, but nobody
@@ -133,6 +139,25 @@ For a material that is not in any slot yet (ABS, TPU…), save a new project wit
 `ace setup` again.
 
 Your data lives in `%APPDATA%\conversor3mf`. Change it with `CONVERSOR3MF_DADOS`.
+
+## Other printers with OrcaSlicer (experimental)
+
+The same steps work with any printer OrcaSlicer supports:
+
+1. In OrcaSlicer, pick your printer, set the filaments in the order of your spools (CFS, AMS,
+   MMU or toolheads) and save any project.
+2. Run `conversor3mf ace setup "C:\path\to\saved_project.3mf"`, or ask Claude to use it as the
+   template.
+
+The converted file keeps the printer, process and filament profiles of your template and is named
+after the printer (`model_CrealityK2Plus.3mf`). `ace read` copies the filaments from the OrcaSlicer
+sidebar (close OrcaSlicer first), `purge learn` learns from projects saved by OrcaSlicer, and
+`verify` and `evaluate` open the file in OrcaSlicer from the command line. Evaluation also slices
+original Bambu Lab files in OrcaSlicer, so you can check a MakerWorld model before converting.
+
+What changes from printer to printer (purge tower, color-change G-code, multi-material unit) comes
+from your template, not from the converter. That is why it is experimental: check the file in
+OrcaSlicer before printing and, if you print with it, tell us in an issue.
 
 ## Step by step: talking to Claude
 
@@ -266,7 +291,7 @@ conversor3mf verify  model_KobraX.3mf             # reopen in Anycubic Slicer Ne
 conversor3mf evaluate model_KobraX.3mf            # will it print well? writes model_KobraX_avaliacao.png
 ```
 
-`evaluate` slices the file in Anycubic Slicer Next to get print time, weight and generated
+`evaluate` slices the file in Anycubic Slicer Next (or OrcaSlicer) to get print time, weight and generated
 support. With `--no-slice` it only looks at shape and settings, in seconds. `--png` sets where
 the map is saved.
 
@@ -331,6 +356,10 @@ variable. Run `conversor3mf --help` for the full list.
 - **Evaluation without slicing.** The slicer's command line doesn't slice multi-plate projects,
   files still set up for another printer, or PLA mixed with PETG. In those cases the evaluation
   uses only shape and settings, and says so.
+- **OrcaSlicer.** Only the first plate of multi-plate projects is sliced in the evaluation.
+  OrcaSlicer refuses a few values from Bambu Lab files (e.g. a negative raft expansion); the
+  evaluation clamps them in a temporary copy and lists them. A template saved by Bambu Studio is
+  refused: save it in OrcaSlicer.
 - **Mesh-only 3MF files.** Files without a slicer project inside have no colors to
   convert.
 

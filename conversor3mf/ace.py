@@ -18,7 +18,9 @@ from datetime import datetime
 from pathlib import Path
 
 from . import cores, purga
-from .config import conf_slicer, pasta_dados, pasta_perfis
+from . import config as _config
+from .chaves_filamento import CHAVES_DE_FILAMENTO
+from .config import ANYCUBIC, BAMBU, NOMES_SLICER, ORCA, conf_slicer, pasta_dados, pasta_perfis, slicer_do_texto
 
 __all__ = ["Slot", "Ace", "definir_molde", "carregar", "alterar_slot", "aplicar_slots", "ler_do_slicer"]
 
@@ -90,9 +92,15 @@ class Ace:
     def impressora(self) -> str:
         return self.molde.get("printer_model", "?")
 
+    @property
+    def slicer(self) -> str:
+        """Slicer que salvou o molde; moldes antigos (sem a marca) são do Anycubic Slicer Next."""
+        return self.molde.get("_slicer", ANYCUBIC)
+
     def resumo(self) -> dict:
         return {
             "impressora": self.impressora,
+            "slicer": NOMES_SLICER.get(self.slicer, self.slicer),
             "molde_tirado_de": self.origem,
             "slots": [asdict(s) for s in self.slots],
         }
@@ -101,6 +109,7 @@ class Ace:
 def _chaves_de_filamento() -> set[str]:
     """Todas as chaves que aparecem em perfis de filamento do slicer."""
     chaves = {"filament_colour", "filament_colour_info", "filament_settings_id", "default_filament_colour"}
+    chaves |= CHAVES_DE_FILAMENTO
     perfis = pasta_perfis()
     for arquivo in (perfis / "filament").glob("*.json") if perfis else []:
         try:
@@ -129,15 +138,27 @@ CHAVES_META = {"type", "from", "setting_id", "is_custom_defined", "instantiation
 
 
 def definir_molde(projeto_3mf: str | Path) -> Ace:
-    """Lê um projeto salvo pelo Anycubic Slicer Next e grava molde + slots em dados/."""
+    """Lê um projeto salvo pelo Anycubic Slicer Next ou pelo OrcaSlicer e grava molde + slots em dados/."""
     projeto_3mf = Path(projeto_3mf)
     with zipfile.ZipFile(projeto_3mf) as arquivo:
         config = json.loads(arquivo.read("Metadata/project_settings.config"))
         principal = arquivo.read("3D/3dmodel.model").decode("utf8")
+        assinatura = (arquivo.read("Metadata/slice_info.config").decode("utf8", "replace")
+                      if "Metadata/slice_info.config" in arquivo.namelist() else "")
         embutidos = [n for n in arquivo.namelist()
                      if re.match(r"Metadata/(machine|filament|process)_settings_\d+\.config$", n)]
-    if not str(config.get("printer_model", "")).startswith("Anycubic"):
+    anycubic = str(config.get("printer_model", "")).startswith("Anycubic")
+    slicer = slicer_do_texto(assinatura) if assinatura else ANYCUBIC
+    if slicer == BAMBU and anycubic:
+        slicer = ANYCUBIC
+    if slicer == BAMBU:
+        raise ValueError(
+            "esse projeto foi salvo pelo Bambu Studio. Para impressoras Bambu o próprio Bambu Studio liga as "
+            "cores aos slots do AMS ao imprimir. Salve o molde no Anycubic Slicer Next ou no OrcaSlicer.")
+    if slicer == ANYCUBIC and not str(config.get("printer_model", "")).startswith("Anycubic"):
         raise ValueError(f"o projeto é de {config.get('printer_model')}, preciso de um salvo para a impressora Anycubic")
+    config["_slicer"] = slicer
+    config["_slice_info"] = re.findall(r'<header_item key="([^"]+)" value="([^"]*)"', assinatura)
     diferencas = config.get("different_settings_to_system") or []
     if diferencas and diferencas[-1]:
         raise ValueError(
@@ -149,7 +170,7 @@ def definir_molde(projeto_3mf: str | Path) -> Ace:
         raise ValueError("o projeto traz um perfil de impressora personalizado embutido; use outro projeto")
 
     # processo volta ao perfil de fábrica; as escolhas do modelo entram na conversão
-    perfil = perfil_de_processo(config.get("print_settings_id", ""))
+    perfil = perfil_de_processo(config.get("print_settings_id", "")) if slicer == ANYCUBIC else None
     if perfil:
         for chave, valor in perfil.items():
             if chave not in CHAVES_META and chave in config:
@@ -197,8 +218,9 @@ def carregar() -> Ace:
     caminho_ace = pasta_dados() / ARQUIVO_ACE
     if not caminho_molde.exists() or not caminho_ace.exists():
         raise FileNotFoundError(
-            "ainda não há molde do ACE. Salve um projeto no Anycubic Slicer Next com o ACE "
-            "sincronizado e rode: python -m conversor3mf ace definir <projeto.3mf>"
+            "ainda não há molde do ACE. Salve um projeto no Anycubic Slicer Next (com o ACE sincronizado) "
+            "ou no OrcaSlicer (um filamento por slot, na ordem da impressora) e rode: "
+            "python -m conversor3mf ace definir <projeto.3mf>"
         )
     molde = json.loads(caminho_molde.read_text(encoding="utf8"))
     dados = json.loads(caminho_ace.read_text(encoding="utf8"))
@@ -275,24 +297,35 @@ def _ler_conf(caminho: Path) -> dict:
 
 
 def ler_do_slicer(conf: str | Path | None = None, gravar: bool = True) -> dict:
-    """Copia os filamentos que o Anycubic Slicer Next mostra na barra lateral para os slots do ACE.
+    """Copia os filamentos que o slicer (Anycubic Slicer Next ou OrcaSlicer) mostra na barra lateral para os slots.
 
     Depois de sincronizar o ACE, o slicer deixa na barra lateral um filamento por slot, na ordem
     da impressora, e guarda essa lista no AnycubicSlicerNext.conf ao fechar. Só cor e tipo mudam;
     o molde (impressora e perfis) continua o mesmo.
     """
     ace = carregar()
-    caminho = Path(conf) if conf else conf_slicer()
+    nome_slicer = NOMES_SLICER.get(ace.slicer, ace.slicer)
+    caminho = Path(conf) if conf else conf_slicer(ace.slicer)
     if not caminho.exists():
-        raise FileNotFoundError(f"não achei a configuração do Anycubic Slicer Next em {caminho}")
+        raise FileNotFoundError(f"não achei a configuração do {nome_slicer} em {caminho}")
     dados = _ler_conf(caminho)
     impressora = ace.molde.get("printer_settings_id", "")
-    entrada = next((e for e in dados.get("anycubic_presets") or [] if e.get("machine") == impressora), None)
-    if entrada is None:
-        raise ValueError(f"o slicer ainda não guardou filamentos para {impressora!r}. Abra o slicer, "
-                         "escolha essa impressora, sincronize o ACE e feche o programa.")
-    perfis = [entrada.get("filament", "")] + [entrada[k] for k in sorted(entrada) if re.fullmatch(r"filament_\d+", k)]
-    cores_conf = [c for c in str(entrada.get("filament_colors", "")).split(",") if c]
+    if ace.slicer == ORCA:
+        # o OrcaSlicer guarda só a impressora atual: presets.machine, presets.filaments e
+        # presets.filament_colors (texto separado por vírgulas)
+        presets = dados.get("presets") or {}
+        if presets.get("machine") != impressora:
+            raise ValueError(f"o OrcaSlicer está com a impressora {presets.get('machine')!r} e o molde é de "
+                             f"{impressora!r}. Escolha essa impressora no OrcaSlicer e feche o programa.")
+        perfis = list(presets.get("filaments") or [])
+        cores_conf = [c for c in str(presets.get("filament_colors", "")).split(",") if c]
+    else:
+        entrada = next((e for e in dados.get("anycubic_presets") or [] if e.get("machine") == impressora), None)
+        if entrada is None:
+            raise ValueError(f"o slicer ainda não guardou filamentos para {impressora!r}. Abra o slicer, "
+                             "escolha essa impressora, sincronize o ACE e feche o programa.")
+        perfis = [entrada.get("filament", "")] + [entrada[k] for k in sorted(entrada) if re.fullmatch(r"filament_\d+", k)]
+        cores_conf = [c for c in str(entrada.get("filament_colors", "")).split(",") if c]
     if len(perfis) != len(ace.slots) or len(cores_conf) != len(ace.slots):
         raise ValueError(
             f"o slicer está com {len(perfis)} filamentos na barra lateral e o ACE tem {len(ace.slots)} slots. "

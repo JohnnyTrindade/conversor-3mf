@@ -10,6 +10,11 @@
 > A conversão foi conferida e fatiada no Anycubic Slicer Next, mas ainda não foi impressa nelas.
 > Confira o arquivo no slicer antes de imprimir. Só a Kobra X está confirmada com impressões
 > reais. Imprimiu numa delas? [Conte numa issue](https://github.com/JohnnyTrindade/conversor-3mf/issues).
+>
+> **O suporte ao OrcaSlicer também é experimental** (qualquer impressora que o OrcaSlicer conhece:
+> Creality K1/K2, Prusa, Bambu Lab, Qidi…). Conversão e fatiamento foram conferidos com o
+> OrcaSlicer 2.5.3 e um projeto da Creality K2 Plus, sem impressões reais. Confira o arquivo no
+> OrcaSlicer antes de imprimir.
 
 A maioria dos 3MF multicoloridos do MakerWorld é feita para impressoras Bambu Lab. No
 Anycubic Slicer Next, as cores entram na ordem dos filamentos do arquivo, e não na ordem
@@ -56,6 +61,8 @@ ao Claude que faça isso por você.
 - Windows com o **Anycubic Slicer Next** instalado. Ele é detectado sozinho; se não for,
   defina `CONVERSOR3MF_SLICER` com a pasta dele.
 - **Python 3.10 ou mais novo**.
+- **Ou o OrcaSlicer (experimental)** para impressoras de outras marcas. Instalado ou portátil; na
+  versão portátil, defina `CONVERSOR3MF_ORCA` com a pasta dele.
 - Uma **Kobra X** com ACE. **Experimental:** outras Anycubic com ACE (Kobra 3, Kobra 3 Max,
   Kobra S1, S1 Max, Kobra 4) usam o mesmo esquema. Basta salvar o molde com a sua impressora.
   Na Kobra S1 e na Kobra 3, a conversão foi conferida e fatiada no slicer, mas ninguém imprimiu
@@ -133,6 +140,26 @@ Para um material que ainda não está em nenhum slot (ABS, TPU…), salve um pro
 ele e rode `ace definir` de novo.
 
 Os dados ficam em `%APPDATA%\conversor3mf`. Dá para mudar o local com `CONVERSOR3MF_DADOS`.
+
+## Outras impressoras com o OrcaSlicer (experimental)
+
+Os mesmos passos funcionam com qualquer impressora que o OrcaSlicer suporta:
+
+1. No OrcaSlicer, escolha a sua impressora, coloque os filamentos na ordem dos seus carretéis
+   (CFS, AMS, MMU ou cabeçotes) e salve um projeto qualquer.
+2. Rode `conversor3mf ace definir "C:\caminho\do\projeto_salvo.3mf"`, ou peça ao Claude para
+   usá-lo como molde.
+
+O arquivo convertido mantém os perfis de impressora, processo e filamento do seu molde e leva o
+nome da impressora (`modelo_CrealityK2Plus.3mf`). `ace ler` copia os filamentos da barra lateral
+do OrcaSlicer (feche o OrcaSlicer antes), `purga aprender` aprende com projetos salvos pelo
+OrcaSlicer, e `verificar` e `avaliar` abrem o arquivo no OrcaSlicer pela linha de comando. A
+avaliação também fatia arquivos originais da Bambu Lab no OrcaSlicer, então dá para conferir um
+modelo do MakerWorld antes de converter.
+
+O que muda de impressora para impressora (torre de purga, G-code de troca de cor, unidade
+multimaterial) vem do seu molde, não do conversor. Por isso é experimental: confira o arquivo no
+OrcaSlicer antes de imprimir e, se imprimir, conte numa issue.
 
 ## Passo a passo: conversando com o Claude
 
@@ -268,7 +295,7 @@ conversor3mf verificar modelo_KobraX.3mf        # reabre no slicer e compara
 conversor3mf avaliar   modelo_KobraX.3mf        # vai imprimir bem? grava modelo_KobraX_avaliacao.png
 ```
 
-`avaliar` fatia o arquivo no Anycubic Slicer Next para trazer tempo, peso e suporte gerado.
+`avaliar` fatia o arquivo no Anycubic Slicer Next (ou no OrcaSlicer) para trazer tempo, peso e suporte gerado.
 Com `--sem-fatiar` ele olha só a forma e as configurações, em segundos. `--png` escolhe onde
 gravar o mapa.
 
@@ -334,6 +361,10 @@ Para forçar uma língua, use `--idioma pt` (ou `en`, `es`) ou a variável
 - **Avaliação sem fatiar.** O slicer pela linha de comando não fatia projetos de várias placas,
   arquivos ainda configurados para outra impressora nem misturas de PLA com PETG. Nesses casos
   a avaliação usa só a forma e as configurações, e avisa isso.
+- **OrcaSlicer.** Na avaliação, projetos com várias placas são fatiados só na primeira placa.
+  O OrcaSlicer recusa alguns valores de arquivos da Bambu Lab (ex.: expansão de raft negativa); a
+  avaliação ajusta esses valores numa cópia temporária e lista quais foram. Molde salvo pelo Bambu
+  Studio é recusado: salve no OrcaSlicer.
 - **3MF só com malha.** Arquivos sem projeto do slicer dentro não têm cores para converter.
 
 ## Desenvolvimento

@@ -1,4 +1,4 @@
-"""Confere um 3MF convertido abrindo e regravando com o Anycubic Slicer Next."""
+"""Confere um 3MF convertido abrindo e regravando no slicer dele (Anycubic Slicer Next ou OrcaSlicer)."""
 
 from __future__ import annotations
 
@@ -43,12 +43,16 @@ def verificar(arquivo: str | Path, tempo_limite: int = 300) -> dict:
     pintura sobreviveu intacta (pintura inválida é apagada pelo slicer ao carregar).
     """
     arquivo = Path(arquivo)
-    executavel = config.executavel_slicer()
-    if executavel is None:
+    origem = config.slicer_do_arquivo(arquivo)
+    escolha = config.executavel_para(origem)
+    if escolha is None:
+        nome = config.NOMES_SLICER[config.ORCA if origem != config.ANYCUBIC else config.ANYCUBIC]
+        variavel = "CONVERSOR3MF_ORCA" if origem != config.ANYCUBIC else "CONVERSOR3MF_SLICER"
         return {"ok": False, "conferido_no_slicer": False,
-                "problemas": ["não achei o Anycubic Slicer Next; defina CONVERSOR3MF_SLICER com a pasta dele"]}
+                "problemas": [f"não achei o {nome}; defina {variavel} com a pasta dele"]}
+    tipo, executavel = escolha
     original = ler_projeto(arquivo)  # já falha se alguma pintura estiver corrompida
-    if len(original.placas) > 1:
+    if len(original.placas) > 1 and tipo == config.ANYCUBIC:
         # a linha de comando do Anycubic Slicer Next 2.0.0.3 trava com qualquer projeto
         # de várias placas, mesmo os salvos por ele; fica só a checagem interna
         return {
@@ -92,6 +96,7 @@ def verificar(arquivo: str | Path, tempo_limite: int = 300) -> dict:
     return {
         "ok": not problemas,
         "conferido_no_slicer": True,
+        "slicer": config.NOMES_SLICER[tipo],
         "impressora": regravado.impressora,
         "cores_dos_slots": cores_depois,
         "triangulos_pintados_por_slot": pintura_depois,

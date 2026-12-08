@@ -151,8 +151,14 @@ def criar_projeto_bambu(caminho: Path) -> Path:
     return caminho
 
 
+ASSINATURA_ORCA = [("X-BBL-Client-Type", "slicer"), ("X-BBL-Client-Version", "02.08.01.55"),
+                   ("OrcaSlicer-Version", "2.5.3")]
+ASSINATURA_BAMBU = [("X-BBL-Client-Type", "slicer"), ("X-BBL-Client-Version", "02.04.00.70")]
+
+
 def criar_molde_anycubic(caminho: Path, impressora: str = "Anycubic Kobra X", lado: int = 260,
-                         slots: list[tuple[str, str]] | None = None) -> Path:
+                         slots: list[tuple[str, str]] | None = None,
+                         assinatura: list[tuple[str, str]] | None = None) -> Path:
     slots = SLOTS_KOBRA if slots is None else slots
     config = {
         "printer_model": impressora,
@@ -176,6 +182,9 @@ def criar_molde_anycubic(caminho: Path, impressora: str = "Anycubic Kobra X", la
     with zipfile.ZipFile(caminho, "w") as z:
         z.writestr("3D/3dmodel.model", principal)
         z.writestr("Metadata/project_settings.config", json.dumps(config))
+        if assinatura:
+            itens = "".join(f'<header_item key="{k}" value="{v}"/>' for k, v in assinatura)
+            z.writestr("Metadata/slice_info.config", f"<config><header>{itens}</header></config>")
     return caminho
 
 

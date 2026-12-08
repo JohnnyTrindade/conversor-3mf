@@ -25,6 +25,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import cores
+from .config import ANYCUBIC, ORCA, slicer_do_texto
 from .config import pasta_dados
 
 __all__ = ["formula_orca", "calcular_matriz", "aprender", "ajustar_par", "definir_nivel",
@@ -85,7 +86,7 @@ def _salvar(dados: dict) -> None:
 
 
 def aprender(projetos: list[str | Path]) -> int:
-    """Guarda os pares que o Anycubic Slicer Next calculou em projetos salvos por ele.
+    """Guarda os pares que o slicer (Anycubic Slicer Next ou OrcaSlicer) calculou em projetos salvos por ele.
 
     Aceita arquivos .3mf ou pastas. Só lê projetos gravados pelo próprio slicer (não os
     gerados por este conversor). Para cada par fica o valor mais frequente.
@@ -103,9 +104,10 @@ def aprender(projetos: list[str | Path]) -> int:
                 assinatura = z.read("Metadata/slice_info.config").decode("utf8", "replace")
         except (OSError, KeyError, ValueError, zipfile.BadZipFile):
             continue
-        if ("X-ACNext" not in assinatura or "X-Conversor3mf" in assinatura
-                or not str(config.get("printer_model", "")).startswith("Anycubic")):
-            continue  # só projetos gravados pelo próprio Anycubic Slicer Next
+        slicer = slicer_do_texto(assinatura)
+        if "X-Conversor3mf" in assinatura or slicer not in (ANYCUBIC, ORCA) or (
+                slicer == ANYCUBIC and not str(config.get("printer_model", "")).startswith("Anycubic")):
+            continue  # só projetos gravados pelo próprio slicer (Anycubic Slicer Next ou OrcaSlicer)
         lista = config.get("filament_colour") or []
         matriz = config.get("flush_volumes_matrix") or []
         n = len(lista)

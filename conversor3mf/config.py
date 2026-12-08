@@ -1,19 +1,37 @@
-"""Onde ficam os dados do usuário e o Anycubic Slicer Next.
+"""Onde ficam os dados do usuário e os slicers (Anycubic Slicer Next e OrcaSlicer).
 
 Variáveis de ambiente (opcionais):
 - CONVERSOR3MF_DADOS: pasta do molde e dos slots do ACE (sem ela, no Windows, também procura a
   cópia desviada para apps empacotados; veja _pasta_windows)
 - CONVERSOR3MF_SLICER: pasta de instalação do Anycubic Slicer Next (ou o executável)
 - CONVERSOR3MF_SLICER_CONF: arquivo AnycubicSlicerNext.conf (configuração do usuário no slicer)
+- CONVERSOR3MF_ORCA: pasta do OrcaSlicer (ou o executável), útil na versão portátil
+- CONVERSOR3MF_ORCA_CONF: arquivo OrcaSlicer.conf
 """
 
 from __future__ import annotations
 
 import os
+import re
 import sys
+import zipfile
 from pathlib import Path
 
-__all__ = ["pasta_dados", "pasta_slicer", "executavel_slicer", "pasta_perfis", "conf_slicer"]
+__all__ = ["pasta_dados", "pasta_slicer", "executavel_slicer", "pasta_perfis", "conf_slicer",
+           "slicer_do_arquivo", "slicer_do_texto", "executavel_para", "NOMES_SLICER"]
+
+ANYCUBIC, ORCA, BAMBU = "anycubic", "orca", "bambu"
+NOMES_SLICER = {ANYCUBIC: "Anycubic Slicer Next", ORCA: "OrcaSlicer", BAMBU: "Bambu Studio"}
+_SLICERS = {
+    ANYCUBIC: {"ambiente": "CONVERSOR3MF_SLICER", "registro": "anycubicslicernext", "pasta": "AnycubicSlicerNext",
+               "exes": ("AnycubicSlicerNext.exe", "Contents/MacOS/AnycubicSlicerNext"),
+               "app_mac": "/Applications/AnycubicSlicerNext.app", "conf": ("AnycubicSlicerNext", "AnycubicSlicerNext.conf"),
+               "conf_ambiente": "CONVERSOR3MF_SLICER_CONF"},
+    ORCA: {"ambiente": "CONVERSOR3MF_ORCA", "registro": "orcaslicer", "pasta": "OrcaSlicer",
+           "exes": ("orca-slicer.exe", "OrcaSlicer.exe", "Contents/MacOS/OrcaSlicer", "orca-slicer"),
+           "app_mac": "/Applications/OrcaSlicer.app", "conf": ("OrcaSlicer", "OrcaSlicer.conf"),
+           "conf_ambiente": "CONVERSOR3MF_ORCA_CONF"},
+}
 
 NOME_APP = "conversor3mf"
 
@@ -50,7 +68,7 @@ def _pasta_windows() -> Path:
     return melhor if data(melhor) >= 0 else real
 
 
-def _do_registro() -> list[Path]:
+def _do_registro(procura: str = "anycubicslicernext") -> list[Path]:
     if sys.platform != "win32":
         return []
     import winreg
@@ -71,7 +89,7 @@ def _do_registro() -> list[Path]:
                 try:
                     with winreg.OpenKey(pai, winreg.EnumKey(pai, i)) as filho:
                         nome = str(winreg.QueryValueEx(filho, "DisplayName")[0])
-                        if "anycubicslicernext" not in nome.replace(" ", "").lower():
+                        if procura not in nome.replace(" ", "").lower():
                             continue
                         for valor in ("DisplayIcon", "UninstallString", "InstallLocation"):
                             try:
@@ -86,49 +104,108 @@ def _do_registro() -> list[Path]:
     return achados
 
 
-def pasta_slicer() -> Path | None:
-    """Pasta de instalação do Anycubic Slicer Next, ou None se não encontrar."""
+def _desligados() -> bool:
+    """CONVERSOR3MF_SLICER=nenhum finge que nenhum slicer está instalado (usado nos testes)."""
+    valor = os.environ.get("CONVERSOR3MF_SLICER")
+    return valor is not None and valor.strip().lower() in ("", "nenhum", "none")
+
+
+def pasta_slicer(tipo: str = ANYCUBIC) -> Path | None:
+    """Pasta de instalação do slicer (Anycubic Slicer Next ou OrcaSlicer), ou None se não encontrar."""
+    info = _SLICERS[tipo]
+    if _desligados() and not (tipo == ORCA and os.environ.get(info["ambiente"])):
+        return None
     candidatos: list[Path] = []
-    escolhido = os.environ.get("CONVERSOR3MF_SLICER")
-    if escolhido is not None and escolhido.strip().lower() in ("", "nenhum", "none"):
-        return None  # usado nos testes: finge que o slicer não está instalado
-    if escolhido:
+    escolhido = os.environ.get(info["ambiente"])
+    if escolhido and escolhido.strip().lower() not in ("nenhum", "none"):
         p = Path(escolhido)
         candidatos.append(p.parent if p.is_file() else p)
-    candidatos += _do_registro()
+    elif escolhido is not None:
+        return None
+    candidatos += _do_registro(info["registro"])
     if sys.platform == "win32":
         for base in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)"), os.environ.get("LOCALAPPDATA")):
             if base:
-                candidatos += [Path(base) / "AnycubicSlicerNext", Path(base) / "Programs" / "AnycubicSlicerNext"]
+                candidatos += [Path(base) / info["pasta"], Path(base) / "Programs" / info["pasta"]]
     elif sys.platform == "darwin":
-        candidatos.append(Path("/Applications/AnycubicSlicerNext.app"))
+        candidatos.append(Path(info["app_mac"]))
     for c in candidatos:
-        if executavel_slicer(c) is not None:
+        if executavel_slicer(c, tipo) is not None:
             return c
     return None
 
 
-def executavel_slicer(pasta: Path | None = None) -> Path | None:
-    pasta = pasta if pasta is not None else pasta_slicer()
+def executavel_slicer(pasta: Path | None = None, tipo: str = ANYCUBIC) -> Path | None:
+    pasta = pasta if pasta is not None else pasta_slicer(tipo)
     if pasta is None:
         return None
-    for p in (pasta / "AnycubicSlicerNext.exe", pasta / "Contents" / "MacOS" / "AnycubicSlicerNext"):
-        if p.is_file():
-            return p
+    for nome in _SLICERS[tipo]["exes"]:
+        if (pasta / nome).is_file():
+            return pasta / nome
     return None
 
 
-def conf_slicer() -> Path:
-    """AnycubicSlicerNext.conf: guarda, entre outras coisas, os filamentos da barra lateral."""
-    if os.environ.get("CONVERSOR3MF_SLICER_CONF"):
-        return Path(os.environ["CONVERSOR3MF_SLICER_CONF"])
+def _mais_nova(nome_pasta: str, arquivo: str) -> Path:
+    """O arquivo em %APPDATA%/<pasta>, ou na cópia desviada de app empacotado se ela for mais nova."""
+    real = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / nome_pasta / arquivo
+    local = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    candidatas = [real, *sorted((local / "Packages").glob(f"*/LocalCache/Roaming/{nome_pasta}/{arquivo}"))]
+
+    def data(p: Path) -> float:
+        try:
+            return p.stat().st_mtime
+        except OSError:
+            return -1.0
+
+    melhor = max(candidatas, key=data)
+    return melhor if data(melhor) >= 0 else real
+
+
+def conf_slicer(tipo: str = ANYCUBIC) -> Path:
+    """Configuração do usuário no slicer: guarda, entre outras coisas, os filamentos da barra lateral."""
+    info = _SLICERS[tipo]
+    if os.environ.get(info["conf_ambiente"]):
+        return Path(os.environ[info["conf_ambiente"]])
+    pasta, arquivo = info["conf"]
     if sys.platform == "win32":
-        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
-    elif sys.platform == "darwin":
+        return _mais_nova(pasta, arquivo)
+    if sys.platform == "darwin":
         base = Path.home() / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-    return base / "AnycubicSlicerNext" / "AnycubicSlicerNext.conf"
+    return base / pasta / arquivo
+
+
+def slicer_do_texto(slice_info: str) -> str:
+    """Qual slicer gravou o projeto, pela assinatura em Metadata/slice_info.config.
+
+    O OrcaSlicer grava "BambuStudio" como aplicativo, mas deixa OrcaSlicer-Version aqui.
+    """
+    if "X-ACNext" in slice_info:
+        return ANYCUBIC
+    if "OrcaSlicer-Version" in slice_info or re.search(r"OrcaSlicer", slice_info):
+        return ORCA
+    return BAMBU
+
+
+def slicer_do_arquivo(caminho: str | Path) -> str:
+    try:
+        with zipfile.ZipFile(caminho) as z:
+            texto = (z.read("Metadata/slice_info.config").decode("utf8", "replace")
+                     if "Metadata/slice_info.config" in z.namelist() else "")
+    except (OSError, zipfile.BadZipFile):
+        texto = ""
+    return slicer_do_texto(texto)
+
+
+def executavel_para(tipo: str) -> tuple[str, Path] | None:
+    """Executável para abrir um arquivo do slicer `tipo`; projetos da Bambu abrem no OrcaSlicer."""
+    ordem = {ANYCUBIC: (ANYCUBIC,), ORCA: (ORCA,), BAMBU: (ORCA,)}.get(tipo, (ANYCUBIC, ORCA))
+    for t in ordem:
+        exe = executavel_slicer(tipo=t)
+        if exe is not None:
+            return t, exe
+    return None
 
 
 def pasta_perfis() -> Path | None:
